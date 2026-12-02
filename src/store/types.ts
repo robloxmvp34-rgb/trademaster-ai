@@ -280,6 +280,9 @@ export interface PaperPosition {
   openedAt: string;
   note: string;
   riskPct: number | null; // % of balance at risk at entry (if a stop was set)
+  feeRate?: number; // fee per side as a fraction (live crypto), e.g. 0.001
+  overLimit?: boolean; // opened after the daily loss limit was hit
+  initialStop?: number | null; // stop at entry (for R-multiples after edits)
 }
 
 export interface PaperOrder {
@@ -313,6 +316,12 @@ export interface PaperClosed {
   reason: "manual" | "stop" | "target";
   note: string;
   riskPct: number | null;
+  fees?: number; // total fees deducted (account currency)
+  stop?: number | null;
+  target?: number | null;
+  feeRate?: number;
+  overLimit?: boolean;
+  initialStop?: number | null;
 }
 
 export interface PaperAccount {
