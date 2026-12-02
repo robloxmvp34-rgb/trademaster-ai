@@ -130,3 +130,41 @@ export function isValidCandle(c: Candle) {
     c.volume >= 0
   );
 }
+
+/**
+ * Aggregate base candles into groups of k (higher timeframe). Only pass candles that have
+ * already been revealed: the final group may be incomplete, exactly like a live forming candle.
+ */
+export function aggregate(candles: Candle[], k: number): Candle[] {
+  if (k <= 1) return candles;
+  const out: Candle[] = [];
+  for (let i = 0; i < candles.length; i += k) {
+    const g = candles.slice(i, i + k);
+    out.push({ time: g[0].time, open: g[0].open, close: g[g.length - 1].close, high: Math.max(...g.map((c) => c.high)), low: Math.min(...g.map((c) => c.low)), volume: g.reduce((a, c) => a + c.volume, 0) });
+  }
+  return out;
+}
+
+/** VWAP that resets at each UTC day boundary (session-anchored). */
+export function vwapDaily(candles: Candle[]): (number | null)[] {
+  let pv = 0;
+  let v = 0;
+  let day = -1;
+  return candles.map((c) => {
+    const d = Math.floor(c.time / 86400);
+    if (d !== day) {
+      day = d;
+      pv = 0;
+      v = 0;
+    }
+    pv += ((c.high + c.low + c.close) / 3) * c.volume;
+    v += c.volume;
+    return v ? pv / v : null;
+  });
+}
+
+export function tfLabel(sec: number) {
+  if (sec % 86400 === 0) return `${sec / 86400}D`;
+  if (sec % 3600 === 0) return `${sec / 3600}H`;
+  return `${Math.round(sec / 60)}m`;
+}

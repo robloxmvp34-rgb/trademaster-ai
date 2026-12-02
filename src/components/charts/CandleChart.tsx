@@ -128,7 +128,6 @@ export function CandleChart({
       crosshair: { mode: CrosshairMode.Normal, vertLine: { color: cssColor("faint", 0.6), labelBackgroundColor: cssColor("panel") }, horzLine: { color: cssColor("faint", 0.6), labelBackgroundColor: cssColor("panel") } },
       rightPriceScale: { borderColor: cssColor("line"), scaleMargins: { top: 0.08, bottom: rsi ? 0.3 : 0.18 } },
       timeScale: { borderColor: cssColor("line"), timeVisible: true, secondsVisible: false, rightOffset },
-      localization: { priceFormatter: (p: number) => p.toFixed(decimals) },
     });
     const s = chart.addCandlestickSeries({
       upColor: cssColor("bull"),

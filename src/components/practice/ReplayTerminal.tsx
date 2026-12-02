@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDownRight, ArrowUpRight, X, Pause, Play, StepForward, FastForward } from "lucide-react";
+import { aggregate, ema, rsi, tfLabel, vwapDaily } from "@/lib/market/indicators";
+import type { Overlay } from "@/lib/market/types";
 import type { Candle, Instrument } from "@/lib/market/types";
 import { CandleChart, type Drawing, type PriceLine, type TradeMarker } from "@/components/charts/CandleChart";
 import { Badge, Button, Card, cn, Field } from "@/components/ui";
@@ -52,6 +54,20 @@ export function ReplayTerminal(p: ReplayProps) {
   const done = pos >= end;
   const openRef = useRef(open);
   openRef.current = open;
+  const [tfK, setTfK] = useState(1);
+  const [ind, setInd] = useState({ ema20: false, ema50: false, vwap: false, rsi: false });
+  const baseSec = p.candles.length > 1 ? p.candles[1].time - p.candles[0].time : 3600;
+
+  // Higher-timeframe view is built ONLY from revealed candles (last bar may still be forming): no look-ahead.
+  const view = useMemo(() => {
+    const shown = aggregate(p.candles.slice(0, pos), tfK);
+    const closes = shown.map((c) => c.close);
+    const overlays: Overlay[] = [];
+    if (ind.ema20) overlays.push({ name: "EMA 20", color: "electric", values: ema(closes, 20) });
+    if (ind.ema50) overlays.push({ name: "EMA 50", color: "amber", values: ema(closes, 50) });
+    if (ind.vwap) overlays.push({ name: "VWAP", color: "violet", values: vwapDaily(shown) });
+    return { shown, overlays, rsi: ind.rsi ? rsi(closes, 14) : undefined };
+  }, [p.candles, pos, tfK, ind]);
 
   useEffect(() => {
     setPos(Math.max(p.startIndex, p.initialPos ?? p.startIndex));
@@ -146,10 +162,10 @@ export function ReplayTerminal(p: ReplayProps) {
         .filter((t) => t.index < pos)
         .slice(-30)
         .flatMap((t) => [
-          { index: t.index, price: t.entry, text: t.direction === "long" ? "B" : "S", color: "electric" as const, position: t.direction === "long" ? ("below" as const) : ("above" as const) },
+          { index: Math.floor(t.index / tfK), price: t.entry, text: t.direction === "long" ? "B" : "S", color: "electric" as const, position: t.direction === "long" ? ("below" as const) : ("above" as const) },
         ])
-        .concat(open ? [{ index: open.index, price: open.entry, text: open.direction === "long" ? "B" : "S", color: "electric", position: open.direction === "long" ? "below" : "above" }] : []),
-    [p.trades, pos, open],
+        .concat(open ? [{ index: Math.floor(open.index / tfK), price: open.entry, text: open.direction === "long" ? "B" : "S", color: "electric", position: open.direction === "long" ? "below" : "above" }] : []),
+    [p.trades, pos, open, tfK],
   );
 
   const unreal = open && last ? ((open.direction === "long" ? last.close - open.entry : open.entry - last.close) / Math.abs(open.entry - open.stop)) : 0;
@@ -160,7 +176,31 @@ export function ReplayTerminal(p: ReplayProps) {
   return (
     <div className="grid gap-4 xl:grid-cols-[1fr_320px]">
       <div className="space-y-3">
-        <CandleChart candles={p.candles} visible={pos} height={520} decimals={d} priceLines={lines} tradeMarkers={markers} tools={["level"]} tool="level" onDraw={onDraw} synthetic={p.synthetic} watermark={p.watermark} label={p.label} />
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-0.5 rounded-lg border border-line bg-panel-2 p-0.5" role="group" aria-label="Timeframe">
+            {[1, 2, 4].map((k) => (
+              <button key={k} onClick={() => setTfK(k)} aria-pressed={tfK === k} className={cn("rounded-md px-2.5 py-1 font-mono text-xs font-semibold transition", tfK === k ? "bg-electric text-white" : "text-muted hover:text-ink")}>
+                {tfLabel(baseSec * k)}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Indicators">
+            {(
+              [
+                ["ema20", "EMA 20"],
+                ["ema50", "EMA 50"],
+                ["vwap", "VWAP"],
+                ["rsi", "RSI 14"],
+              ] as const
+            ).map(([k, l]) => (
+              <button key={k} onClick={() => setInd((x) => ({ ...x, [k]: !x[k] }))} aria-pressed={ind[k]} className={cn("rounded-md border px-2 py-1 text-xs font-medium transition", ind[k] ? "border-electric/60 bg-electric/10 text-electric" : "border-line text-muted hover:text-ink")}>
+                {l}
+              </button>
+            ))}
+          </div>
+          {tfK > 1 && <span className="text-[11px] text-faint">Higher timeframe built from revealed candles only; the last bar is still forming.</span>}
+        </div>
+        <CandleChart candles={view.shown} height={520} decimals={d} priceLines={lines} tradeMarkers={markers} overlays={view.overlays} rsi={view.rsi} tools={["level"]} tool="level" onDraw={onDraw} synthetic={p.synthetic} watermark={p.watermark} label={<span className="flex items-center gap-2">{p.label}{tfK > 1 && <Badge tone="electric">Viewing {tfLabel(baseSec * tfK)}</Badge>}</span>} />
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-panel px-3 py-2">
           {playing ? (
             <Button size="sm" variant="secondary" onClick={() => setPlaying(false)}>
