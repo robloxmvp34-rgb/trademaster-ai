@@ -9,6 +9,7 @@ import { CONCEPTS, getConcept } from "@/lib/content";
 import { ytSearch } from "@/lib/content/channels";
 import { conceptStatus, masteryOf, MASTERY_RULES } from "@/lib/engine/learning";
 import { ScenarioExample } from "@/components/charts/ScenarioExample";
+import { SmtMode } from "@/components/practice/SmtMode";
 import { QuizRunner, type QuizResult } from "@/components/QuizRunner";
 import { Badge, Button, Card, cn, Empty, Notice, ProgressRing, Tabs } from "@/components/ui";
 
@@ -162,6 +163,15 @@ export default function Lesson() {
         >
           {c.examples.length ? <ScenarioExample key={`${c.id}-${exTab}`} example={c.examples[Number(exTab)] ?? c.examples[0]} height={380} /> : <p className="text-sm text-muted">This concept is about numbers and process rather than a chart pattern. Use the exercises and calculators below.</p>}
         </Card>
+
+        {c.id === "l3-smt" && (
+          <Card title="Two correlated markets, side by side" subtitle="SMT divergence needs two charts: one market takes its prior extreme, the correlated one fails to. Simulated example with the full outcome shown.">
+            <SmtMode seed={4242} demo />
+            <Button size="sm" variant="secondary" className="mt-3" href="/practice?mode=smt">
+              Practise SMT divergence
+            </Button>
+          </Card>
+        )}
 
         {/* Exercises */}
         <Card

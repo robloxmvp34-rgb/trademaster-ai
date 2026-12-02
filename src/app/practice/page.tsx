@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Crosshair, Eye, Target, Bug, Shuffle } from "lucide-react";
+import { Crosshair, Eye, Target, Bug, Shuffle, GitCompare } from "lucide-react";
 import type { Direction, ScenarioKind } from "@/types/content";
 import { buildScenario, IDENTIFY_SCENARIOS, SCENARIO_LABEL, TRADEABLE_SCENARIOS } from "@/lib/market/scenarios";
 import { randomSeed } from "@/lib/market/rng";
@@ -12,14 +12,16 @@ import { IdentifyMode } from "@/components/practice/IdentifyMode";
 import { PredictMode } from "@/components/practice/PredictMode";
 import { TradeMode } from "@/components/practice/TradeMode";
 import { MistakeMode } from "@/components/practice/MistakeMode";
+import { SmtMode } from "@/components/practice/SmtMode";
 import { CONCEPT_MAP } from "@/lib/content";
 
-type Mode = "identify" | "predict" | "trade" | "mistake";
+type Mode = "identify" | "predict" | "trade" | "mistake" | "smt";
 const MODES: { id: Mode; label: string; icon: typeof Crosshair; desc: string }[] = [
   { id: "identify", label: "Identify", icon: Crosshair, desc: "Find the concept on an unlabelled chart" },
   { id: "predict", label: "Predict", icon: Eye, desc: "Call direction, then watch the future unfold" },
   { id: "trade", label: "Find the trade", icon: Target, desc: "Plan entry, stop, target and size; replay it" },
   { id: "mistake", label: "Spot the mistake", icon: Bug, desc: "Diagnose what went wrong in a bad trade" },
+  { id: "smt", label: "SMT divergence", icon: GitCompare, desc: "Compare two correlated markets" },
 ];
 
 function PracticeInner() {
@@ -69,7 +71,7 @@ function PracticeInner() {
           </div>
         }
       />
-      <div className="mb-5 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {MODES.map((m) => (
           <button key={m.id} onClick={() => (setMode(m.id), next())} className={`card card-hover flex items-start gap-3 p-3.5 text-left transition ${mode === m.id ? "ring-2 ring-emerald/50" : ""}`}>
             <div className={`rounded-lg p-2 ${mode === m.id ? "bg-emerald/15 text-emerald" : "bg-panel-2 text-muted"}`}>
@@ -82,7 +84,7 @@ function PracticeInner() {
           </button>
         ))}
       </div>
-      {mode !== "mistake" && (
+      {mode !== "mistake" && mode !== "smt" && (
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <Select ariaLabel="Scenario" className="w-auto min-w-[200px]" value={kind} onChange={(v) => (setKind(v), next())} options={[{ value: "random", label: "Random scenario" }, ...pool.map((k) => ({ value: k, label: SCENARIO_LABEL[k] }))]} />
           <Tabs size="sm" value={dirPref} onChange={(v) => (setDirPref(v), next())} tabs={[{ id: "random", label: "Any" }, { id: "bull", label: "Bullish" }, { id: "bear", label: "Bearish" }]} />
@@ -97,6 +99,7 @@ function PracticeInner() {
       {mode === "predict" && <PredictMode sc={sc} onNext={next} />}
       {mode === "trade" && <TradeMode sc={sc} onNext={next} />}
       {mode === "mistake" && <MistakeMode seed={seed} onNext={next} />}
+      {mode === "smt" && <SmtMode seed={seed} onNext={next} />}
     </div>
   );
 }

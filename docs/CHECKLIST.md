@@ -34,9 +34,13 @@ Status key: ✅ done and tested · 🟡 implemented, not testable here (needs cr
 - ✅ Mobile pass: all 19 routes at 390 px with no horizontal overflow and no console errors (production build)
 - 🟡 Supabase magic-link auth + cloud sync
 
+## Added after launch
+- ✅ Achievements & Skills page: badges with progress, personal records, skill tree, level badges
+- ✅ Celebrations (confetti) for achievements, level-ups and newly mastered concepts
+- ✅ Multi-timeframe view (base/2×/4×, built from revealed candles only) and EMA/VWAP/RSI toggles in Replay and Backtesting
+- ✅ SMT divergence practice mode with two correlated charts (tested on 160 generated pairs)
+
 ## Ideas for next iterations
 - ⬜ Licensed FX/futures/index historical data provider adapter
-- ⬜ Multi-timeframe view in Replay (aggregate 15m → 1h/4h on the fly)
-- ⬜ SMT divergence scenario with two correlated charts
 - ⬜ Server-side content delivery to cut first-load size
 - ⬜ PWA/offline install
