@@ -16,7 +16,7 @@ import { QuickAdd } from "./QuickAdd";
 import { TradeForm } from "./TradeForm";
 import { TradeHistory } from "./TradeHistory";
 import { TraderForm } from "./TraderForm";
-import { ACCENT_CLS, accentOf, Avatar, closedOf, curveFor, EVIDENCE, EVIDENCE_ORDER, evidenceMix, EvidenceBar, fmtDate, fmtPf, fmtUnit, platformIcon, safeUrl, sampleVerdict, statsFor, unitName, unitShort, unitsUsed, winLoss, type Unit } from "./shared";
+import { ACCENT_CLS, accentOf, Avatar, closedOf, curveFor, EVIDENCE, EVIDENCE_ORDER, evidenceMix, EvidenceBar, fmtDate, fmtPf, fmtUnit, platformIcon, sampleVerdict, traderLink, statsFor, unitName, unitShort, unitsUsed, winLoss, type Unit } from "./shared";
 
 export function TraderDetail({ id }: { id: string }) {
   const trader = useStore((s) => s.trackedTraders.find((t) => t.id === id));
@@ -86,7 +86,7 @@ function Detail({ trader }: { trader: TrackedTrader }) {
   const barData = breakdown.map((g) => ({ key: group === "month" ? new Date(`${g.key}-01T12:00:00`).toLocaleDateString("en-GB", { month: "short", year: "2-digit" }) : g.key, net: Math.round(g.totalPnl * 100) / 100, n: g.count }));
 
   const PIcon = platformIcon(trader.platform);
-  const link = safeUrl(trader.url);
+  const link = traderLink(trader);
   const a = ACCENT_CLS[accentOf(trader.colour)];
 
   const exportCsv = () => downloadText(`tracker-${slug(trader.name)}-${new Date().toISOString().slice(0, 10)}.csv`, tradesToCsv(trades));
@@ -105,12 +105,26 @@ function Detail({ trader }: { trader: TrackedTrader }) {
             <div className="min-w-0">
               <h1 className="font-display text-2xl font-semibold tracking-tight sm:text-[28px]">{trader.name}</h1>
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                {trader.handle && <span className="mr-1 text-sm text-muted">{trader.handle}</span>}
-                {trader.platform && (
-                  <Badge tone="electric">
-                    <PIcon className="h-3 w-3" /> {trader.platform}
-                  </Badge>
-                )}
+                {trader.handle &&
+                  (link ? (
+                    <a href={link} target="_blank" rel="noopener noreferrer" className="mr-1 text-sm text-electric hover:underline">
+                      {trader.handle}
+                    </a>
+                  ) : (
+                    <span className="mr-1 text-sm text-muted">{trader.handle}</span>
+                  ))}
+                {trader.platform &&
+                  (link ? (
+                    <a href={link} target="_blank" rel="noopener noreferrer" aria-label={`Open ${trader.name} on ${trader.platform}`}>
+                      <Badge tone="electric">
+                        <PIcon className="h-3 w-3" /> {trader.platform} <ExternalLink className="h-3 w-3" />
+                      </Badge>
+                    </a>
+                  ) : (
+                    <Badge tone="electric">
+                      <PIcon className="h-3 w-3" /> {trader.platform}
+                    </Badge>
+                  ))}
                 {trader.style && <Badge>{trader.style}</Badge>}
                 {link && (
                   <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center gap-1 rounded-md px-1.5 text-xs text-electric hover:underline">

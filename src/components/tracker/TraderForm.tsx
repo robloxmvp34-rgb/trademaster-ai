@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertTriangle, Check } from "lucide-react";
+import { AlertTriangle, Check, ExternalLink, Search } from "lucide-react";
 import { useStore, uid } from "@/store";
 import type { TrackedTrader } from "@/store/types";
 import { Button, cn, Field, Modal, Select } from "@/components/ui";
-import { ACCENT_CLS, ACCENT_NAME, ACCENTS, accentOf, Avatar, PLATFORMS, safeUrl, type Accent } from "./shared";
+import { ACCENT_CLS, ACCENT_NAME, ACCENTS, accentOf, Avatar, parseProfileInput, PLATFORMS, platformIcon, profileUrlFor, safeUrl, searchLinksFor, type Accent } from "./shared";
 
 type Form = { name: string; handle: string; platform: string; url: string; style: string; notes: string; colour: Accent };
 
@@ -27,13 +27,15 @@ export function TraderForm({ open, onClose, trader, onSaved }: { open: boolean; 
   }, [open, trader?.id]);
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((p) => ({ ...p, [k]: v }));
+  const profileLink = safeUrl(f.url.trim()) ?? profileUrlFor(f.platform, f.handle);
+  const PIcon = platformIcon(f.platform);
 
   function save() {
     setError(null);
     const name = f.name.trim();
     if (!name) return setError("Give the trader a name so you can find them again.");
     if (name.length > 60) return setError("Keep the name under 60 characters.");
-    const url = f.url.trim();
+    const url = f.url.trim() || profileUrlFor(f.platform, f.handle) || "";
     if (url && !safeUrl(url)) return setError("The profile link doesn't look like a web address. Use something like https://youtube.com/@name.");
     const t: TrackedTrader = {
       id: trader?.id ?? uid(),
@@ -81,12 +83,48 @@ export function TraderForm({ open, onClose, trader, onSaved }: { open: boolean; 
             <div className="truncate text-xs text-muted">{[f.handle.trim(), f.platform].filter(Boolean).join(" · ")}</div>
           </div>
         </div>
+        {/* check you've got the right person */}
+        {(f.name.trim().length >= 2 || profileLink) && (
+          <div className="space-y-2 rounded-xl border border-electric/25 bg-electric/[.05] p-3">
+            {profileLink && (
+              <a href={profileLink} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-2.5 rounded-lg border border-electric/40 bg-panel px-3 py-2 text-sm font-medium text-electric transition hover:bg-electric/10">
+                <PIcon className="h-4 w-4 shrink-0" />
+                <span className="min-w-0 flex-1 truncate">Open {f.handle.trim() || "profile"} on {f.platform}</span>
+                <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+              </a>
+            )}
+            {f.name.trim().length >= 2 && (
+              <div>
+                <div className="mb-1.5 flex items-center gap-1.5 text-[11px] text-muted">
+                  <Search className="h-3 w-3" /> Find &ldquo;{f.name.trim()}&rdquo; to check it&apos;s the right person:
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {searchLinksFor(f.name).map((l) => (
+                    <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 text-xs font-medium text-muted transition hover:border-faint hover:text-ink">
+                      <l.icon className="h-3.5 w-3.5" /> {l.label}
+                    </a>
+                  ))}
+                </div>
+                <p className="mt-1.5 text-[10px] leading-snug text-faint">Opens a search in a new tab. Copy their @handle (or profile link) into the Handle box below, then tap &ldquo;Open … on {f.platform}&rdquo; to confirm.</p>
+              </div>
+            )}
+          </div>
+        )}
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Name *">
             <input className="input h-11 sm:h-10" autoFocus maxLength={60} placeholder="e.g. Sam the scalper" value={f.name} onChange={(e) => set("name", e.target.value)} />
           </Field>
-          <Field label="Handle">
-            <input className="input h-11 sm:h-10" placeholder="@handle" value={f.handle} onChange={(e) => set("handle", e.target.value)} />
+          <Field label="Handle" hint="Type their @handle, or paste their profile link here.">
+            <input
+              className="input h-11 sm:h-10"
+              placeholder="@handle or profile link"
+              value={f.handle}
+              onChange={(e) => {
+                const parsed = parseProfileInput(e.target.value);
+                if (parsed) setF((p) => ({ ...p, handle: parsed.handle ?? p.handle, platform: parsed.platform ?? p.platform, url: parsed.url ?? p.url }));
+                else set("handle", e.target.value);
+              }}
+            />
           </Field>
           <Field label="Platform">
             <Select ariaLabel="Platform" className="h-11 sm:h-10" value={f.platform} onChange={(v) => set("platform", v)} options={PLATFORMS.map((p) => ({ value: p.value, label: p.label }))} />

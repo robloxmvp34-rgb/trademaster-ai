@@ -39,6 +39,69 @@ export const PLATFORMS: { value: string; label: string; icon: LucideIcon }[] = [
 ];
 export const platformIcon = (p?: string) => PLATFORMS.find((x) => x.value === p)?.icon ?? Globe;
 
+/* ---------------- Social links (never guessed: built only from what the user typed) ---------------- */
+
+const cleanHandle = (h?: string) => (h ?? "").trim().replace(/^@+/, "").replace(/[^A-Za-z0-9._-]/g, "");
+
+/** Direct profile URL for a platform + handle, when that platform has a predictable profile address. */
+export function profileUrlFor(platform?: string, handle?: string): string | null {
+  const h = cleanHandle(handle);
+  if (!h) return null;
+  switch (platform) {
+    case "YouTube":
+      return `https://www.youtube.com/@${h}`;
+    case "X / Twitter":
+      return `https://x.com/${h}`;
+    case "Instagram":
+      return `https://www.instagram.com/${h}/`;
+    case "TikTok":
+      return `https://www.tiktok.com/@${h}`;
+    case "Telegram":
+      return `https://t.me/${h}`;
+    case "eToro":
+      return `https://www.etoro.com/people/${h}`;
+    default:
+      return null;
+  }
+}
+
+/** The link to show for a saved trader: their saved profile link, else one built from platform + handle. */
+export const traderLink = (t: Pick<TrackedTrader, "url" | "platform" | "handle">) => safeUrl(t.url) ?? profileUrlFor(t.platform, t.handle);
+
+/** Search links so the user can find and check the right person by name. */
+export function searchLinksFor(name: string): { label: string; href: string; icon: LucideIcon }[] {
+  const q = encodeURIComponent(name.trim());
+  const qt = encodeURIComponent(`${name.trim()} trader`);
+  return [
+    { label: "YouTube", href: `https://www.youtube.com/results?search_query=${qt}`, icon: PlaySquare },
+    { label: "X", href: `https://x.com/search?q=${q}&f=user`, icon: AtSign },
+    { label: "TikTok", href: `https://www.tiktok.com/search/user?q=${q}`, icon: Music },
+    { label: "Instagram", href: `https://www.google.com/search?q=${encodeURIComponent(`site:instagram.com ${name.trim()}`)}`, icon: Camera },
+    { label: "Google", href: `https://www.google.com/search?q=${qt}`, icon: Globe },
+  ];
+}
+
+/** Recognise a pasted profile link (or @handle) and split it into platform + handle. */
+export function parseProfileInput(input: string): { platform?: string; handle?: string; url?: string } | null {
+  const s = input.trim();
+  if (!/^(https?:\/\/)?(www\.|m\.)?[a-z0-9.-]+\.[a-z]{2,}\//i.test(s)) return null;
+  try {
+    const u = new URL(/^https?:\/\//i.test(s) ? s : `https://${s}`);
+    const host = u.hostname.replace(/^(www\.|m\.)/, "");
+    const seg = u.pathname.split("/").filter(Boolean);
+    const first = seg[0] ?? "";
+    const map: Record<string, string> = { "youtube.com": "YouTube", "x.com": "X / Twitter", "twitter.com": "X / Twitter", "instagram.com": "Instagram", "tiktok.com": "TikTok", "t.me": "Telegram", "etoro.com": "eToro" };
+    const platform = map[host];
+    if (!platform) return { url: u.href };
+    let handle = first.replace(/^@/, "");
+    if (platform === "YouTube" && !first.startsWith("@")) handle = first === "c" || first === "user" ? (seg[1] ?? "") : "";
+    if (platform === "eToro") handle = first === "people" ? (seg[1] ?? "") : "";
+    return { platform, handle: handle ? `@${handle}` : undefined, url: u.href };
+  } catch {
+    return null;
+  }
+}
+
 /* ---------------- Accent colours (literal class names so Tailwind keeps them) ---------------- */
 
 export const ACCENTS = ["emerald", "electric", "violet", "amber", "bear"] as const;
