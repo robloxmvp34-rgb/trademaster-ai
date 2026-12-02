@@ -159,7 +159,7 @@ export default function Dashboard() {
                 <button onClick={() => s.toggleChecklist(i.id)} aria-label={`Toggle ${i.label}`} className="shrink-0">
                   {i.complete ? <CheckCircle2 className="h-[18px] w-[18px] text-emerald" /> : <Circle className="h-[18px] w-[18px] text-faint" />}
                 </button>
-                <Link href={i.href} className={cn("flex-1 text-sm", i.complete ? "text-muted line-through decoration-faint" : "text-ink")}>
+                <Link prefetch={false} href={i.href} className={cn("flex-1 text-sm", i.complete ? "text-muted line-through decoration-faint" : "text-ink")}>
                   {i.label}
                 </Link>
                 {i.target > 1 && (
@@ -180,7 +180,7 @@ export default function Dashboard() {
         {/* Recommendation + mistakes */}
         <div className="space-y-5">
           <Card title="Recommended next" glow="violet">
-            <Link href={`/academy/${data.rec.concept.id}`} className="group block rounded-xl border border-line bg-panel-2/60 p-4 transition hover:border-violet/50">
+            <Link prefetch={false} href={`/academy/${data.rec.concept.id}`} className="group block rounded-xl border border-line bg-panel-2/60 p-4 transition hover:border-violet/50">
               <div className="flex items-center gap-2 text-xs text-muted">
                 <BookOpen className="h-3.5 w-3.5 text-violet" /> Level {data.rec.concept.level} · {data.rec.concept.module} · {data.rec.concept.minutes} min
               </div>

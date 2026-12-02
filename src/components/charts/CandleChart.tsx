@@ -128,6 +128,11 @@ export function CandleChart({
       crosshair: { mode: CrosshairMode.Normal, vertLine: { color: cssColor("faint", 0.6), labelBackgroundColor: cssColor("panel") }, horzLine: { color: cssColor("faint", 0.6), labelBackgroundColor: cssColor("panel") } },
       rightPriceScale: { borderColor: cssColor("line"), scaleMargins: { top: 0.08, bottom: rsi ? 0.3 : 0.18 } },
       timeScale: { borderColor: cssColor("line"), timeVisible: true, secondsVisible: false, rightOffset },
+      // Phones: a vertical swipe over the chart must scroll the PAGE (otherwise the site feels frozen);
+      // horizontal drag pans the chart and pinch zooms it.
+      handleScroll: { vertTouchDrag: false, horzTouchDrag: true, mouseWheel: true, pressedMouseMove: true },
+      handleScale: { pinch: true, mouseWheel: true, axisPressedMouseMove: true, axisDoubleClickReset: true },
+      kineticScroll: { touch: true, mouse: false },
     });
     const s = chart.addCandlestickSeries({
       upColor: cssColor("bull"),
@@ -154,26 +159,31 @@ export function CandleChart({
       const d = p.seriesData.get(s) as { open: number; high: number; low: number; close: number; time: number } | undefined;
       setHover(d ? (d as unknown as Candle) : null);
     });
-    const bump = () => setTick((t) => t + 1);
+    // Event-driven overlay refresh, coalesced to at most one React render per animation frame.
+    // (No permanent polling loop: idle charts cost ~0% CPU, which matters a lot on phones.)
+    let raf = 0;
+    const bump = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        setTick((t) => t + 1);
+      });
+    };
     chart.timeScale().subscribeVisibleLogicalRangeChange(bump);
     const ro = new ResizeObserver(bump);
     ro.observe(host.current);
-    // price-scale autoscale has no event: poll cheaply for coordinate changes
-    let raf = 0;
-    let sig = "";
-    const loop = () => {
-      const y1 = s.priceToCoordinate(candles[0]?.close ?? 0) ?? 0;
-      const ns = `${y1.toFixed(1)}`;
-      if (ns !== sig) {
-        sig = ns;
-        bump();
-      }
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
+    // price-axis drags / wheel zoom change the vertical scale without a range event
+    const el = host.current;
+    const onInteract = () => bump();
+    el.addEventListener("pointermove", onInteract, { passive: true });
+    el.addEventListener("wheel", onInteract, { passive: true });
+    el.addEventListener("dblclick", onInteract);
     prevLen.current = 0;
     return () => {
       cancelAnimationFrame(raf);
+      el.removeEventListener("pointermove", onInteract);
+      el.removeEventListener("wheel", onInteract);
+      el.removeEventListener("dblclick", onInteract);
       ro.disconnect();
       chart.remove();
       chartRef.current = null;
@@ -256,10 +266,25 @@ export function CandleChart({
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   };
   const interactive = tool !== "pan" && !!onDraw;
+  const tapTool = tool === "click" || tool === "level";
+  // tap tools fire on pointer-UP and only for a genuine tap, so a swipe that starts on the chart scrolls the page instead
+  const tapStart = useRef<{ x: number; y: number; t: number } | null>(null);
   const onDown = (e: React.PointerEvent) => {
     if (!interactive) return;
     const p = local(e);
+    if (tapTool) {
+      tapStart.current = { ...p, t: Date.now() };
+      return;
+    }
     (e.currentTarget as SVGElement).setPointerCapture(e.pointerId);
+    setDraft({ a: p, b: p });
+  };
+  const onTapUp = (e: React.PointerEvent) => {
+    const st = tapStart.current;
+    tapStart.current = null;
+    if (!st) return;
+    const p = local(e);
+    if (Math.hypot(p.x - st.x, p.y - st.y) > 10 || Date.now() - st.t > 700) return; // it was a scroll/drag, not a tap
     if (tool === "click") {
       const i = toIdx(p.x);
       const pr = toPrice(p.y);
@@ -270,10 +295,11 @@ export function CandleChart({
         onDraw?.({ kind: "level", price: pr });
         onPriceClick?.(pr);
       }
-    } else setDraft({ a: p, b: p });
+    }
   };
   const onMove = (e: React.PointerEvent) => draft && setDraft({ ...draft, b: local(e) });
-  const onUp = () => {
+  const onUp = (e: React.PointerEvent) => {
+    if (tapTool) return onTapUp(e);
     if (!draft) return;
     const { a, b } = draft;
     setDraft(null);
@@ -348,7 +374,11 @@ export function CandleChart({
         )}
         <svg
           className={cn("absolute inset-0 z-[2] h-full w-full", interactive ? "cursor-crosshair" : "pointer-events-none")}
-          style={{ width: "calc(100% - 64px)" }}
+          style={{ width: "calc(100% - 64px)", touchAction: interactive && !tapTool ? "none" : "pan-y pinch-zoom" }}
+          onPointerCancel={() => {
+            tapStart.current = null;
+            setDraft(null);
+          }}
           onPointerDown={onDown}
           onPointerMove={onMove}
           onPointerUp={onUp}

@@ -77,7 +77,7 @@ export function QuizRunner({ questions, source, onFinish, title, passMark = 0.8 
             <div className="label mb-2">Revise these</div>
             <div className="flex flex-wrap gap-1.5">
               {wrongConcepts.map((id) => (
-                <Link key={id} href={`/academy/${id}`} className="chip hover:text-ink">
+                <Link prefetch={false} key={id} href={`/academy/${id}`} className="chip hover:text-ink">
                   {CONCEPT_MAP.get(id)?.title ?? "Risk calculation"}
                 </Link>
               ))}

@@ -185,7 +185,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const integ = useIntegrations();
   return (
     <div className="flex h-full flex-col">
-      <Link href="/" onClick={onNavigate} className="flex items-center gap-2.5 px-5 pb-5 pt-5">
+      <Link prefetch={false} href="/" onClick={onNavigate} className="flex items-center gap-2.5 px-5 pb-5 pt-5">
         <div className="relative grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-emerald to-electric text-black">
           <CandlestickChart className="h-[18px] w-[18px]" strokeWidth={2.4} />
         </div>
@@ -203,7 +203,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                 const active = n.href === "/" ? path === "/" : path.startsWith(n.href);
                 return (
                   <li key={n.href}>
-                    <Link href={n.href} onClick={onNavigate} className={cn("group relative flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13px] transition", active ? "bg-panel-2 text-ink" : "text-muted hover:bg-panel-2/60 hover:text-ink")} aria-current={active ? "page" : undefined}>
+                    <Link prefetch={false} href={n.href} onClick={onNavigate} className={cn("group relative flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13px] transition", active ? "bg-panel-2 text-ink" : "text-muted hover:bg-panel-2/60 hover:text-ink")} aria-current={active ? "page" : undefined}>
                       {active && <motion.span layoutId="nav-active" className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-emerald" />}
                       <n.icon className={cn("h-4 w-4 shrink-0", active ? "text-emerald" : "text-faint group-hover:text-muted")} />
                       {n.label}

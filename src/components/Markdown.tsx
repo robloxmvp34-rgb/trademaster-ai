@@ -21,7 +21,7 @@ function inline(text: string, key = 0): ReactNode[] {
     else if (tok.startsWith("[")) {
       const lm = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(tok)!;
       const href = lm[2];
-      if (href.startsWith("/")) out.push(<Link key={k++} href={href} className="font-medium text-electric hover:underline">{lm[1]}</Link>);
+      if (href.startsWith("/")) out.push(<Link prefetch={false} key={k++} href={href} className="font-medium text-electric hover:underline">{lm[1]}</Link>);
       else if (/^https?:\/\//.test(href)) out.push(<a key={k++} href={href} target="_blank" rel="noopener noreferrer" className="font-medium text-electric hover:underline">{lm[1]}</a>);
       else out.push(lm[1]);
     } else out.push(<em key={k++}>{tok.slice(1, -1)}</em>);

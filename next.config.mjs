@@ -12,6 +12,8 @@ const basePath = pages ? process.env.PAGES_BASE_PATH ?? "/trademaster-ai" : "";
 
 const nextConfig = {
   reactStrictMode: true,
+  // static export: the finished site is written straight to ./out (with output "export", distDir is the export folder)
+  distDir: pages ? "out" : ".next",
   devIndicators: false,
   env: { NEXT_PUBLIC_BASE_PATH: basePath, NEXT_PUBLIC_STATIC: pages ? "1" : "0" },
   ...(pages

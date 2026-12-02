@@ -90,7 +90,7 @@ export function IdentifyMode({ sc, onNext }: { sc: Scenario; onNext: () => void 
             <p className="mt-3 text-xs text-faint">The pulsing green box shows the accepted answer; the full teaching annotations are now visible.</p>
             <div className="mt-3 flex flex-wrap gap-1.5">
               {[target.conceptId].map((id) => (
-                <Link key={id} href={`/academy/${id}`} className="chip hover:text-ink">
+                <Link prefetch={false} key={id} href={`/academy/${id}`} className="chip hover:text-ink">
                   Lesson: {CONCEPT_MAP.get(id)?.title}
                 </Link>
               ))}

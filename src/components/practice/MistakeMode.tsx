@@ -221,7 +221,7 @@ export function MistakeMode({ seed, onNext }: { seed: number; onNext: () => void
         {done && (
           <Card title={def.label}>
             <p className="text-sm leading-relaxed text-muted">{cs.explanation}</p>
-            <Link href={`/academy/${def.concept}`} className="chip mt-3 hover:text-ink">
+            <Link prefetch={false} href={`/academy/${def.concept}`} className="chip mt-3 hover:text-ink">
               Lesson: {CONCEPT_MAP.get(def.concept)?.title}
             </Link>
           </Card>

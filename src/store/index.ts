@@ -6,9 +6,58 @@ import type { PracticeMode } from "@/types/content";
 import { ACHIEVEMENTS, scheduleCard, todayKey, updateConceptStat, XP, emptyStat, xpLevel, conceptStatus } from "@/lib/engine/learning";
 import { CONCEPT_MAP } from "@/lib/content";
 import { DEFAULT_CHANNELS } from "@/lib/content/channels";
-import type { Activity, ActivityType, AppState, BacktestSession, Channel, ExamRecord, JournalTrade, MentorMessage, Mistake, MistakeCategory, Note, PracticeRecord, Profile, TradingPlan, VideoItem } from "./types";
+import type { PaperAccount, PaperClosed, PaperOrder, PaperPosition, TrackedTrade, TrackedTrader, Activity, ActivityType, AppState, BacktestSession, Channel, ExamRecord, JournalTrade, MentorMessage, Mistake, MistakeCategory, Note, PracticeRecord, Profile, TradingPlan, VideoItem } from "./types";
 
 export const uid = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
+
+/**
+ * localStorage wrapper that batches writes (at most one every 400 ms) and always flushes when the
+ * page is hidden or closed. Writing the whole progress file on every tiny change caused stalls on phones.
+ */
+let batched: Storage | null = null;
+function batchedLocalStorage(): Storage {
+  if (batched) return batched;
+  const pending = new Map<string, string>();
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const flush = () => {
+    if (timer) clearTimeout(timer);
+    timer = null;
+    pending.forEach((v, k) => {
+      try {
+        localStorage.setItem(k, v);
+      } catch (e) {
+        console.warn("Could not save progress (storage full?)", e);
+      }
+    });
+    pending.clear();
+  };
+  if (typeof window !== "undefined") {
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && flush());
+  }
+  batched = {
+    get length() {
+      return localStorage.length;
+    },
+    key: (i: number) => localStorage.key(i),
+    getItem: (k: string) => (pending.has(k) ? pending.get(k)! : localStorage.getItem(k)),
+    setItem: (k: string, v: string) => {
+      pending.set(k, v);
+      timer ??= setTimeout(flush, 400);
+    },
+    removeItem: (k: string) => {
+      pending.delete(k);
+      localStorage.removeItem(k);
+    },
+    clear: () => {
+      pending.clear();
+      localStorage.clear();
+    },
+  };
+  return batched;
+}
+
+export const newPaperAccount = (startBalance: number): PaperAccount => ({ startBalance, balance: startBalance, positions: [], orders: [], history: [], createdAt: new Date().toISOString(), resets: 0 });
 
 export const initialState = (): AppState => ({
   version: 1,
@@ -43,6 +92,9 @@ export const initialState = (): AppState => ({
   mentor: [],
   studyLog: {},
   checklistOverrides: {},
+  paper: newPaperAccount(10000),
+  trackedTraders: [],
+  trackedTrades: [],
 });
 
 /** Global event bus for celebrations/toasts (decoupled from React tree). */
@@ -93,6 +145,19 @@ interface Actions {
   toggleChecklist: (itemId: string) => void;
   checkAchievements: () => void;
   importState: (s: AppState) => void;
+  // paper trading
+  paperReset: (startBalance: number) => void;
+  paperOpen: (p: Omit<PaperPosition, "id" | "openedAt">) => string;
+  paperPlaceOrder: (o: Omit<PaperOrder, "id" | "createdAt">) => void;
+  paperCancelOrder: (id: string) => void;
+  paperFillOrder: (id: string, fillPrice: number) => void;
+  paperUpdatePosition: (id: string, patch: Partial<Pick<PaperPosition, "stop" | "target" | "note">>) => void;
+  paperClose: (id: string, exitPrice: number, reason: PaperClosed["reason"]) => PaperClosed | null;
+  // trader tracker
+  upsertTrader: (t: TrackedTrader) => void;
+  deleteTrader: (id: string) => void;
+  upsertTrackedTrade: (t: TrackedTrade) => void;
+  deleteTrackedTrade: (id: string) => void;
   resetAll: () => void;
 }
 
@@ -288,12 +353,42 @@ export const useStore = create<Store>()(
       },
 
       importState: (imported) => set({ ...initialState(), ...imported }),
+
+      paperReset: (startBalance) => set((s) => ({ paper: { ...newPaperAccount(startBalance), resets: s.paper.resets + 1 } })),
+      paperOpen: (p) => {
+        const id = uid();
+        set((s) => ({ paper: { ...s.paper, positions: [...s.paper.positions, { ...p, id, openedAt: new Date().toISOString() }] } }));
+        return id;
+      },
+      paperPlaceOrder: (o) => set((s) => ({ paper: { ...s.paper, orders: [...s.paper.orders, { ...o, id: uid(), createdAt: new Date().toISOString() }] } })),
+      paperCancelOrder: (id) => set((s) => ({ paper: { ...s.paper, orders: s.paper.orders.filter((o) => o.id !== id) } })),
+      paperFillOrder: (id, fillPrice) => {
+        const o = get().paper.orders.find((x) => x.id === id);
+        if (!o) return;
+        set((s) => ({ paper: { ...s.paper, orders: s.paper.orders.filter((x) => x.id !== id) } }));
+        const risk = o.stop !== null ? (Math.abs(fillPrice - o.stop) * o.qty * o.pointValue * 100) / Math.max(1, get().paper.balance) : null;
+        get().paperOpen({ symbol: o.symbol, tvSymbol: o.tvSymbol, mode: o.mode, direction: o.direction, qty: o.qty, pointValue: o.pointValue, entry: fillPrice, stop: o.stop, target: o.target, note: o.note, riskPct: risk === null ? null : Math.round(risk * 100) / 100 });
+      },
+      paperUpdatePosition: (id, patch) => set((s) => ({ paper: { ...s.paper, positions: s.paper.positions.map((p) => (p.id === id ? { ...p, ...patch } : p)) } })),
+      paperClose: (id, exitPrice, reason) => {
+        const p = get().paper.positions.find((x) => x.id === id);
+        if (!p) return null;
+        const pnl = Math.round((p.direction === "long" ? exitPrice - p.entry : p.entry - exitPrice) * p.qty * p.pointValue * 100) / 100;
+        const closed: PaperClosed = { id: p.id, symbol: p.symbol, mode: p.mode, direction: p.direction, qty: p.qty, pointValue: p.pointValue, entry: p.entry, exit: exitPrice, pnl, openedAt: p.openedAt, closedAt: new Date().toISOString(), reason, note: p.note, riskPct: p.riskPct };
+        set((s) => ({ paper: { ...s.paper, balance: Math.round((s.paper.balance + pnl) * 100) / 100, positions: s.paper.positions.filter((x) => x.id !== id), history: [closed, ...s.paper.history].slice(0, 2000) } }));
+        return closed;
+      },
+
+      upsertTrader: (t) => set((s) => ({ trackedTraders: s.trackedTraders.some((x) => x.id === t.id) ? s.trackedTraders.map((x) => (x.id === t.id ? t : x)) : [...s.trackedTraders, t] })),
+      deleteTrader: (id) => set((s) => ({ trackedTraders: s.trackedTraders.filter((x) => x.id !== id), trackedTrades: s.trackedTrades.filter((t) => t.traderId !== id) })),
+      upsertTrackedTrade: (t) => set((s) => ({ trackedTrades: s.trackedTrades.some((x) => x.id === t.id) ? s.trackedTrades.map((x) => (x.id === t.id ? t : x)) : [t, ...s.trackedTrades] })),
+      deleteTrackedTrade: (id) => set((s) => ({ trackedTrades: s.trackedTrades.filter((t) => t.id !== id) })),
       resetAll: () => set({ ...initialState() }),
     }),
     {
       name: "trademaster-ai",
       version: 1,
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => batchedLocalStorage()),
       partialize: (s) => {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
         const { _studySecBuffer, ...rest } = s;

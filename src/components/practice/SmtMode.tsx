@@ -140,7 +140,7 @@ export function SmtMode({ seed, onNext, demo }: { seed: number; onNext?: () => v
               <Button variant="primary" className="w-full" onClick={onNext}>
                 Next pair <ArrowRight className="h-4 w-4" />
               </Button>
-              <Link href="/academy/l3-smt" className="block text-center text-xs text-electric hover:underline">
+              <Link prefetch={false} href="/academy/l3-smt" className="block text-center text-xs text-electric hover:underline">
                 Revise the SMT divergence lesson
               </Link>
             </>

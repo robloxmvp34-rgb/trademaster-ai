@@ -237,7 +237,7 @@ export default function RoadmapPage() {
           <ol className="space-y-2">
             {plan.tasks.map((t, i) => (
               <li key={i}>
-                <Link href={t.href} className="group flex items-center gap-3 rounded-xl border border-line bg-panel/70 px-3.5 py-3 transition hover:border-emerald/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric/50">
+                <Link prefetch={false} href={t.href} className="group flex items-center gap-3 rounded-xl border border-line bg-panel/70 px-3.5 py-3 transition hover:border-emerald/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric/50">
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-panel-2 font-mono text-[11px] text-muted">{i + 1}</span>
                   <span className="min-w-0 flex-1 text-sm group-hover:text-emerald">{t.label}</span>
                   <span className="flex shrink-0 items-center gap-1 text-xs tabular-nums text-muted">
@@ -337,7 +337,7 @@ export default function RoadmapPage() {
               const m = masteryOf(st);
               return (
                 <li key={id}>
-                  <Link href={`/academy/${id}`} className="group flex h-full flex-col rounded-xl border border-line bg-panel-2/40 p-3.5 transition hover:border-faint/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric/50">
+                  <Link prefetch={false} href={`/academy/${id}`} className="group flex h-full flex-col rounded-xl border border-line bg-panel-2/40 p-3.5 transition hover:border-faint/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric/50">
                     <div className="flex items-start justify-between gap-2">
                       <span className="min-w-0 text-sm font-medium leading-snug group-hover:text-emerald">{c.title}</span>
                       <Badge tone={STATUS_TONE[status]}>{STATUS_LABEL[status]}</Badge>

@@ -269,7 +269,7 @@ export default function ProgressPage() {
                           return (
                             <div key={id} className="flex items-center">
                               {k > 0 && <span className={cn("h-px w-3 sm:w-5", st === "new" ? "bg-line" : "bg-faint/60")} />}
-                              <Link href={`/academy/${id}`} title={`${c.title}: ${NODE[st].label}, mastery ${masteryOf(s.concepts[id])}%`} className={cn("group flex max-w-[180px] items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition hover:-translate-y-px", NODE[st].cls, !m.open && st === "new" && "opacity-50")}>
+                              <Link prefetch={false} href={`/academy/${id}`} title={`${c.title}: ${NODE[st].label}, mastery ${masteryOf(s.concepts[id])}%`} className={cn("group flex max-w-[180px] items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition hover:-translate-y-px", NODE[st].cls, !m.open && st === "new" && "opacity-50")}>
                                 {st === "mastered" && <Gem className="h-3 w-3 shrink-0" />}
                                 <span className="truncate">{c.title}</span>
                               </Link>

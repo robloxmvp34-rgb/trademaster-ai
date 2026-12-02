@@ -174,7 +174,7 @@ export default function MistakesPage() {
               <ul className="space-y-2">
                 {byConcept.map(([id, n]) => (
                   <li key={id}>
-                    <Link href={`/academy/${id}`} className="flex items-center justify-between text-sm hover:text-emerald">
+                    <Link prefetch={false} href={`/academy/${id}`} className="flex items-center justify-between text-sm hover:text-emerald">
                       <span className="truncate">{CONCEPT_MAP.get(id)?.title ?? id}</span>
                       <Badge tone={n >= 3 ? "bear" : "amber"}>{n}</Badge>
                     </Link>

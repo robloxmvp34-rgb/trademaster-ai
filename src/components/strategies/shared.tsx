@@ -187,7 +187,7 @@ export function ChipList({ items, max, tone = "muted" }: { items: string[]; max?
 
 export function StrategyLink({ id, children, className }: { id: string; children: ReactNode; className?: string }) {
   return (
-    <Link href={`/strategies/${id}`} className={cn("rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric/50", className)}>
+    <Link prefetch={false} href={`/strategies/${id}`} className={cn("rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric/50", className)}>
       {children}
     </Link>
   );

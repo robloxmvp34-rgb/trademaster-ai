@@ -329,7 +329,7 @@ function Concepts() {
                 <tr key={r.c.id} className="transition hover:bg-panel-2/40 [&>td]:px-3 [&>td]:py-2.5 first:[&>td]:pl-5 last:[&>td]:pr-5">
                   <td className="tabular-nums text-faint">{r.i + 1}</td>
                   <td className="max-w-[300px]">
-                    <Link href={`/academy/${r.c.id}`} className="block truncate font-medium hover:text-emerald">
+                    <Link prefetch={false} href={`/academy/${r.c.id}`} className="block truncate font-medium hover:text-emerald">
                       {r.c.title}
                     </Link>
                     <div className="truncate text-[11px] text-faint">{r.c.module}</div>
@@ -763,7 +763,7 @@ function RankList({ title, icon, items, tone, empty }: { title: string; icon: Re
           {items.map((x) => (
             <li key={x.id}>
               <div className="mb-1 flex justify-between gap-2 text-xs">
-                <Link href={`/academy/${x.id}`} className="truncate hover:text-emerald">
+                <Link prefetch={false} href={`/academy/${x.id}`} className="truncate hover:text-emerald">
                   {x.title}
                 </Link>
                 <span className="tabular-nums text-muted">

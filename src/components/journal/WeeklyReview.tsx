@@ -73,11 +73,11 @@ export function WeeklyReview({ trades, bookLabel }: { trades: JournalTrade[]; bo
                     <p className="text-xs leading-relaxed text-muted">{e.why}</p>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {e.concept && (
-                        <Link href={`/academy/${e.concept.id}`} className="inline-flex items-center gap-1 rounded-md border border-violet/30 bg-violet/10 px-2 py-1 text-[11px] font-medium text-violet hover:bg-violet/20">
+                        <Link prefetch={false} href={`/academy/${e.concept.id}`} className="inline-flex items-center gap-1 rounded-md border border-violet/30 bg-violet/10 px-2 py-1 text-[11px] font-medium text-violet hover:bg-violet/20">
                           Lesson: {e.concept.title} <ArrowUpRight className="h-3 w-3" />
                         </Link>
                       )}
-                      <Link href={e.practice.href} className="inline-flex items-center gap-1 rounded-md border border-electric/30 bg-electric/10 px-2 py-1 text-[11px] font-medium text-electric hover:bg-electric/20">
+                      <Link prefetch={false} href={e.practice.href} className="inline-flex items-center gap-1 rounded-md border border-electric/30 bg-electric/10 px-2 py-1 text-[11px] font-medium text-electric hover:bg-electric/20">
                         {e.practice.label} <ArrowUpRight className="h-3 w-3" />
                       </Link>
                     </div>

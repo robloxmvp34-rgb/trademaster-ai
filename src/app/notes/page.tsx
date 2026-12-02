@@ -490,7 +490,7 @@ function inline(text: string, keyBase: string): ReactNode[] {
       if (url && SAFE_URL.test(url))
         out.push(
           url.startsWith("/") ? (
-            <Link key={k} href={url} className={linkCls}>
+            <Link prefetch={false} key={k} href={url} className={linkCls}>
               {label}
             </Link>
           ) : (

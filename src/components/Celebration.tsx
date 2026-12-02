@@ -97,7 +97,7 @@ export function Celebration() {
             <div className={`label relative mt-5 ${st.text}`}>{st.eyebrow}</div>
             <h2 className="relative mt-1.5 font-display text-xl font-semibold tracking-tight">{cur.title.replace(/^Achievement unlocked: /, "")}</h2>
             {cur.body && <p className="relative mt-2 text-sm leading-relaxed text-muted">{cur.body}</p>}
-            <Link href="/progress" onClick={dismiss} className="relative mt-5 inline-block text-xs font-medium text-electric hover:underline">
+            <Link prefetch={false} href="/progress" onClick={dismiss} className="relative mt-5 inline-block text-xs font-medium text-electric hover:underline">
               View all achievements →
             </Link>
           </motion.div>

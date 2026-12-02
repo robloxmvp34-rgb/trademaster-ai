@@ -95,7 +95,7 @@ export default function Academy() {
                         const S = STATUS[st];
                         const m = masteryOf(concepts[c.id]);
                         return (
-                          <Link key={c.id} href={`/academy/${c.id}`} className="card card-hover group flex flex-col p-4">
+                          <Link prefetch={false} key={c.id} href={`/academy/${c.id}`} className="card card-hover group flex flex-col p-4">
                             <div className="flex items-start justify-between gap-2">
                               <h3 className="text-sm font-semibold leading-snug group-hover:text-emerald">{c.title}</h3>
                               <Badge tone={S.tone}>

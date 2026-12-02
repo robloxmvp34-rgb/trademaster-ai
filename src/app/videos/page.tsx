@@ -68,7 +68,7 @@ export default function VideosPage() {
             <Sparkles className="h-3.5 w-3.5" /> Today&apos;s video
           </div>
           {daily && relevance(daily) > 0 ? (
-            <Link href={`/videos/watch?id=${daily.id}`} className="flex flex-1 items-center gap-4 rounded-xl p-1 hover:bg-panel-2">
+            <Link prefetch={false} href={`/videos/watch?id=${daily.id}`} className="flex flex-1 items-center gap-4 rounded-xl p-1 hover:bg-panel-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={`https://i.ytimg.com/vi/${daily.id}/mqdefault.jpg`} alt="" className="h-16 w-28 rounded-lg object-cover" />
               <div className="min-w-0">
@@ -116,7 +116,7 @@ export default function VideosPage() {
             </div>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {list.map((v) => (
-                <Link key={v.id} href={`/videos/watch?id=${v.id}`} className="card card-hover group overflow-hidden">
+                <Link prefetch={false} key={v.id} href={`/videos/watch?id=${v.id}`} className="card card-hover group overflow-hidden">
                   <div className="relative aspect-video bg-panel-2">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`} alt="" className="h-full w-full object-cover opacity-90 transition group-hover:opacity-100" loading="lazy" />

@@ -113,7 +113,7 @@ export interface JournalTrade {
   followedPlan: boolean;
   screenshotBefore?: string; // data URL (compressed)
   screenshotAfter?: string;
-  source?: "manual" | "practice" | "replay" | "backtest";
+  source?: "manual" | "practice" | "replay" | "backtest" | "paper";
 }
 
 export interface BacktestTrade {
@@ -256,6 +256,105 @@ export interface AppState {
   mentor: MentorMessage[];
   studyLog: Record<string, number>; // YYYY-MM-DD -> minutes
   checklistOverrides: Record<string, string[]>; // date -> manually ticked item ids
+  paper: PaperAccount;
+  trackedTraders: TrackedTrader[];
+  trackedTrades: TrackedTrade[];
+}
+
+/* ---------------- Paper trading (simulated money) ---------------- */
+
+/** "live" = price streamed automatically (public crypto data); "manual" = the user enters prices they read off a chart. */
+export type PriceMode = "live" | "manual";
+
+export interface PaperPosition {
+  id: string;
+  symbol: string; // e.g. "BTCUSDT" (live) or "EURUSD" / "NAS100" (manual)
+  tvSymbol?: string; // TradingView symbol used for the chart, e.g. "BINANCE:BTCUSDT", "FX:EURUSD"
+  mode: PriceMode;
+  direction: "long" | "short";
+  qty: number; // units; P&L = (exit − entry) × qty × pointValue (sign by direction)
+  pointValue: number; // account currency per 1.0 price move per unit (1 for crypto/most CFDs)
+  entry: number;
+  stop: number | null;
+  target: number | null;
+  openedAt: string;
+  note: string;
+  riskPct: number | null; // % of balance at risk at entry (if a stop was set)
+}
+
+export interface PaperOrder {
+  id: string;
+  symbol: string;
+  tvSymbol?: string;
+  mode: PriceMode;
+  direction: "long" | "short";
+  type: "limit" | "stop";
+  price: number;
+  qty: number;
+  pointValue: number;
+  stop: number | null;
+  target: number | null;
+  createdAt: string;
+  note: string;
+}
+
+export interface PaperClosed {
+  id: string;
+  symbol: string;
+  mode: PriceMode;
+  direction: "long" | "short";
+  qty: number;
+  pointValue: number;
+  entry: number;
+  exit: number;
+  pnl: number; // account currency, after costs if any
+  openedAt: string;
+  closedAt: string;
+  reason: "manual" | "stop" | "target";
+  note: string;
+  riskPct: number | null;
+}
+
+export interface PaperAccount {
+  startBalance: number;
+  balance: number; // realised balance (start + closed P&L)
+  positions: PaperPosition[];
+  orders: PaperOrder[];
+  history: PaperClosed[];
+  createdAt: string;
+  resets: number;
+}
+
+/* ---------------- Trader tracker (other people's trades, entered by the user) ---------------- */
+
+export interface TrackedTrader {
+  id: string;
+  name: string;
+  handle?: string;
+  platform?: string; // e.g. "YouTube", "X", "Discord", "eToro", "Friend"
+  url?: string;
+  style?: string; // e.g. "ICT scalper", "Swing trader"
+  notes: string;
+  colour: string; // one of the theme accent names
+  createdAt: string;
+}
+
+export interface TrackedTrade {
+  id: string;
+  traderId: string;
+  date: string; // ISO
+  instrument: string;
+  direction: "long" | "short";
+  entry: number | null;
+  exit: number | null;
+  size: string; // free text, e.g. "1 lot", "0.5%"
+  pnl: number; // in pnlUnit
+  pnlUnit: "currency" | "percent" | "R" | "pips";
+  result: "win" | "loss" | "breakeven" | "open";
+  evidence: "verified" | "screenshot" | "claimed"; // how sure we are this trade really happened
+  source: string; // link or where it was posted
+  notes: string;
+  screenshot?: string; // compressed data URL
 }
 
 export type SkillScores = Record<SkillKey, number>;

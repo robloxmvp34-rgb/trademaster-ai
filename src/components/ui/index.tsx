@@ -37,7 +37,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   );
   if (href)
     return (
-      <Link href={href} className={cls}>
+      <Link prefetch={false} href={href} className={cls}>
         {children}
       </Link>
     );

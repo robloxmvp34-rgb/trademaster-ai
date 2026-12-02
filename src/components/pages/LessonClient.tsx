@@ -78,7 +78,7 @@ export function LessonClient() {
       <div className="min-w-0 space-y-6">
         {/* Header */}
         <div>
-          <Link href="/academy" className="mb-3 inline-flex items-center gap-1.5 text-xs text-muted hover:text-ink">
+          <Link prefetch={false} href="/academy" className="mb-3 inline-flex items-center gap-1.5 text-xs text-muted hover:text-ink">
             <ArrowLeft className="h-3.5 w-3.5" /> Trading Academy
           </Link>
           <div className="flex flex-wrap items-center gap-2">
@@ -245,7 +245,7 @@ export function LessonClient() {
           {linkedVideos.length > 0 && (
             <div className="mb-4 grid gap-2 sm:grid-cols-2">
               {linkedVideos.map((v) => (
-                <Link key={v.id} href={`/videos/watch?id=${v.id}`} className="flex items-center gap-3 rounded-lg border border-line p-2 hover:bg-panel-2">
+                <Link prefetch={false} key={v.id} href={`/videos/watch?id=${v.id}`} className="flex items-center gap-3 rounded-lg border border-line p-2 hover:bg-panel-2">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`} alt="" className="h-12 w-20 rounded object-cover" />
                   <div className="min-w-0">

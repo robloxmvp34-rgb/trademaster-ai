@@ -118,7 +118,7 @@ export default function StrategiesPage() {
                         <Badge tone={FAMILY_TONE[s.family]}>{s.family}</Badge>
                         <Badge tone={DIFFICULTY_TONE[s.difficulty]}>{s.difficulty}</Badge>
                       </div>
-                      <Link href={`/strategies/${s.id}`} className="mt-2 block font-display font-semibold leading-tight hover:text-emerald">
+                      <Link prefetch={false} href={`/strategies/${s.id}`} className="mt-2 block font-display font-semibold leading-tight hover:text-emerald">
                         {s.name}
                       </Link>
                     </div>
@@ -143,7 +143,7 @@ export default function StrategiesPage() {
 
       <Notice tone="amber" icon={<ShieldAlert className="h-4 w-4" />} title="No win rates, on purpose">
         You will not find win rates, returns or profitability figures here, because none of these strategies has independently verified statistics. Figures quoted online are usually cherry-picked or unauditable. Build your own evidence in{" "}
-        <Link href="/backtesting" className="font-medium text-amber underline-offset-2 hover:underline">
+        <Link prefetch={false} href="/backtesting" className="font-medium text-amber underline-offset-2 hover:underline">
           Backtesting
         </Link>{" "}
         before risking real money.
@@ -271,7 +271,7 @@ function StrategyCard({ s, fav, onFav, inFocus, onFocus, comparing, compareDisab
         </button>
       </header>
 
-      <Link href={`/strategies/${s.id}`} className="mt-3 font-display text-[17px] font-semibold leading-snug tracking-tight hover:text-emerald focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric/50">
+      <Link prefetch={false} href={`/strategies/${s.id}`} className="mt-3 font-display text-[17px] font-semibold leading-snug tracking-tight hover:text-emerald focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric/50">
         {s.name}
       </Link>
       <p className="mt-1.5 line-clamp-3 text-[13px] leading-relaxed text-muted">{s.overview[0]}</p>

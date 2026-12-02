@@ -74,7 +74,7 @@ function VideoInner() {
 
   return (
     <div className="space-y-5">
-      <Link href="/videos" className="inline-flex items-center gap-1.5 text-xs text-muted hover:text-ink">
+      <Link prefetch={false} href="/videos" className="inline-flex items-center gap-1.5 text-xs text-muted hover:text-ink">
         <ArrowLeft className="h-3.5 w-3.5" /> YouTube Hub
       </Link>
       <div className="grid gap-5 xl:grid-cols-[1fr_360px]">
@@ -206,7 +206,7 @@ function VideoInner() {
             <div className="space-y-1.5">
               {concepts.map((c) => (
                 <div key={c.id} className="flex items-center gap-2">
-                  <Link href={`/academy/${c.id}`} className="flex-1 truncate text-sm hover:text-emerald">
+                  <Link prefetch={false} href={`/academy/${c.id}`} className="flex-1 truncate text-sm hover:text-emerald">
                     <BookOpen className="mr-1.5 inline h-3.5 w-3.5 text-faint" />
                     {c.title}
                   </Link>
