@@ -409,7 +409,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: "streak3", title: "Habit Forming", desc: "3-day learning streak", icon: "Flame", check: (s) => streak(s).best >= 3 },
   { id: "streak7", title: "Week Warrior", desc: "7-day learning streak", icon: "Flame", check: (s) => streak(s).best >= 7 },
   { id: "streak30", title: "Unbreakable", desc: "30-day learning streak", icon: "Crown", check: (s) => streak(s).best >= 30 },
-  { id: "chart10", title: "Chart Reader", desc: "Complete 10 chart exercises", icon: "CandlestickChart", check: (s) => count(s, "practice") >= 10 },
+  { id: "chart10", title: "Chart Reader", desc: "Complete 10 chart exercises", icon: "ChartCandlestick", check: (s) => count(s, "practice") >= 10 },
   { id: "patience", title: "Patience Pays", desc: "Choose 'no trade' when conditions were unsuitable", icon: "Hourglass", check: (s) => count(s, "no_trade") >= 1 },
   { id: "patience5", title: "Sniper Discipline", desc: "Five well-judged 'no trade' decisions", icon: "Shield", check: (s) => count(s, "no_trade") >= 5 },
   { id: "journal1", title: "Honest Record", desc: "Write your first journal entry", icon: "NotebookPen", check: (s) => s.journal.length >= 1 },
@@ -418,7 +418,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: "plan", title: "Plan Your Trade", desc: "Build your trading plan with 1–2 focus strategies", icon: "ClipboardList", check: (s) => s.plan.focusStrategies.length >= 1 && s.plan.focusStrategies.length <= 2 && s.plan.rules.length >= 3 },
   { id: "backtest30", title: "Evidence Seeker", desc: "Log 30 backtest trades in one session", icon: "FlaskConical", check: (s) => s.backtests.some((b) => b.trades.length >= 30) },
   { id: "mistakes-fixed", title: "Learning from Errors", desc: "Resolve 5 mistakes through revision", icon: "RefreshCcw", check: (s) => s.mistakes.filter((m) => m.resolved).length >= 5 },
-  { id: "video5", title: "Scholar", desc: "Mark 5 videos as mastered", icon: "PlaySquare", check: (s) => s.videos.filter((v) => v.mastered).length >= 5 },
+  { id: "video5", title: "Scholar", desc: "Mark 5 videos as mastered", icon: "SquarePlay", check: (s) => s.videos.filter((v) => v.mastered).length >= 5 },
   { id: "exam", title: "Examined", desc: "Pass a monthly mastery exam", icon: "GraduationCap", check: (s) => s.exams.some((e) => e.kind === "monthly" && e.passed) },
 ];
 

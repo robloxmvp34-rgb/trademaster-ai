@@ -3,7 +3,8 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import type { PracticeMode } from "@/types/content";
-import { ACHIEVEMENTS, scheduleCard, todayKey, updateConceptStat, XP, emptyStat } from "@/lib/engine/learning";
+import { ACHIEVEMENTS, scheduleCard, todayKey, updateConceptStat, XP, emptyStat, xpLevel, conceptStatus } from "@/lib/engine/learning";
+import { CONCEPT_MAP } from "@/lib/content";
 import { DEFAULT_CHANNELS } from "@/lib/content/channels";
 import type { Activity, ActivityType, AppState, BacktestSession, Channel, ExamRecord, JournalTrade, MentorMessage, Mistake, MistakeCategory, Note, PracticeRecord, Profile, TradingPlan, VideoItem } from "./types";
 
@@ -45,7 +46,8 @@ export const initialState = (): AppState => ({
 });
 
 /** Global event bus for celebrations/toasts (decoupled from React tree). */
-type Toast = { id: string; title: string; body?: string; kind: "xp" | "achievement" | "info" | "warning" };
+export type ToastKind = "xp" | "achievement" | "info" | "warning" | "levelup" | "mastery";
+type Toast = { id: string; title: string; body?: string; kind: ToastKind };
 const listeners = new Set<(t: Toast) => void>();
 export const toastBus = {
   emit(t: Omit<Toast, "id">) {
@@ -96,6 +98,13 @@ interface Actions {
 
 export type Store = AppState & Actions & { _studySecBuffer: number };
 
+/** Emit a celebration for any concept whose status became "mastered" between two snapshots. */
+function announceMastery(before: AppState["concepts"], after: AppState["concepts"], ids: string[]) {
+  for (const id of ids)
+    if (conceptStatus(before[id]) !== "mastered" && conceptStatus(after[id]) === "mastered")
+      toastBus.emit({ kind: "mastery", title: `${CONCEPT_MAP.get(id)?.title ?? id} mastered`, body: "Understanding demonstrated: 6+ graded attempts, 80%+ recent accuracy and the lesson quiz passed." });
+}
+
 export const useStore = create<Store>()(
   persist(
     (set, get) => ({
@@ -110,7 +119,10 @@ export const useStore = create<Store>()(
 
       log: (type, xp, extra) => {
         const a: Activity = { id: uid(), t: new Date().toISOString(), type, xp, ...extra };
+        const before = xpLevel(get().xp).level;
         set((s) => ({ activity: [...s.activity, a].slice(-6000), xp: s.xp + xp }));
+        const after = xpLevel(get().xp).level;
+        if (after > before) toastBus.emit({ kind: "levelup", title: `Level ${after} reached`, body: "Earned through study, practice and discipline, not trading profit." });
         if (xp >= 20) toastBus.emit({ kind: "xp", title: `+${xp} XP` });
       },
 
@@ -124,10 +136,12 @@ export const useStore = create<Store>()(
       },
 
       recordAnswer: ({ questionId, conceptId, correct, source, prompt, explanation, chosen }) => {
+        const prevConcepts = get().concepts;
         set((s) => ({
           concepts: { ...s.concepts, [conceptId]: updateConceptStat(s.concepts[conceptId], correct) },
           srs: questionId.startsWith("gen-") ? s.srs : { ...s.srs, [questionId]: scheduleCard(s.srs[questionId], correct) },
         }));
+        announceMastery(prevConcepts, get().concepts, [conceptId]);
         get().log("quiz_answer", correct ? XP.quizCorrect : XP.quizAttempt, { conceptId, correct, detail: source });
         if (!correct) get().addMistake({ category: "Quiz", title: prompt.length > 120 ? prompt.slice(0, 117) + "…" : prompt, detail: `${chosen ? `You answered: ${chosen}. ` : ""}${explanation}`, conceptId, questionId });
         else {
@@ -139,20 +153,24 @@ export const useStore = create<Store>()(
       },
 
       recordLessonQuiz: (conceptId, score) => {
+        const prevConcepts = get().concepts;
         set((s) => {
           const st = s.concepts[conceptId] ?? emptyStat();
           return { concepts: { ...s.concepts, [conceptId]: { ...st, lessonQuizBest: Math.max(st.lessonQuizBest ?? 0, score) } } };
         });
+        announceMastery(prevConcepts, get().concepts, [conceptId]);
         get().checkAchievements();
       },
 
       recordPractice: (p, opts) => {
         const rec: PracticeRecord = { ...p, id: uid(), t: new Date().toISOString() };
+        const prevConcepts = get().concepts;
         set((s) => {
           const concepts = { ...s.concepts };
           if (typeof p.correct === "boolean") for (const c of p.conceptIds.slice(0, 2)) concepts[c] = updateConceptStat(concepts[c], p.correct);
           return { practice: [...s.practice, rec].slice(-3000), concepts };
         });
+        announceMastery(prevConcepts, get().concepts, p.conceptIds.slice(0, 2));
         const xp = XP.practiceComplete + (p.correct ? XP.practiceCorrect : 0);
         get().log("practice", xp, { mode: p.mode as PracticeMode, correct: p.correct ?? undefined, conceptId: p.conceptIds[0], detail: p.summary });
         if (opts?.noTrade) get().log("no_trade", XP.noTradeDiscipline, { detail: "Chose not to trade unsuitable conditions" });

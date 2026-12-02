@@ -16,6 +16,7 @@ import {
   BarChart3,
   StickyNote,
   Settings,
+  Medal,
   type LucideIcon,
 } from "lucide-react";
 
@@ -40,6 +41,7 @@ export const NAV: NavItem[] = [
   { href: "/journal", label: "Trading Journal", icon: NotebookPen, group: "Track" },
   { href: "/mistakes", label: "My Mistakes", icon: AlertTriangle, group: "Track" },
   { href: "/analytics", label: "Performance Analytics", icon: BarChart3, group: "Track" },
+  { href: "/progress", label: "Achievements & Skills", icon: Medal, group: "Track" },
   { href: "/notes", label: "My Notes", icon: StickyNote, group: "Track" },
   { href: "/risk", label: "Risk Calculators", icon: Calculator, group: "Tools" },
   { href: "/calendar", label: "Economic Calendar", icon: CalendarClock, group: "Tools" },

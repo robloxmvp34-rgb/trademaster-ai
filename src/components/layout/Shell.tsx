@@ -12,6 +12,7 @@ import { streak, xpLevel } from "@/lib/engine/learning";
 import { CONCEPTS, STRATEGIES } from "@/lib/content";
 import { useIntegrations } from "@/lib/integrations";
 import { initCloudSync } from "@/lib/supabase/sync";
+import { Celebration } from "@/components/Celebration";
 
 /* ---------- hydration gate: localStorage state only exists on the client ---------- */
 function useHydrated() {
@@ -56,8 +57,9 @@ function Toasts() {
   useEffect(
     () =>
       toastBus.on((t) => {
+        if (t.kind === "achievement" || t.kind === "levelup" || t.kind === "mastery") return; // shown by <Celebration />
         setItems((x) => [...x.slice(-3), t]);
-        setTimeout(() => setItems((x) => x.filter((y) => y.id !== t.id)), t.kind === "achievement" || t.kind === "warning" ? 6000 : 2200);
+        setTimeout(() => setItems((x) => x.filter((y) => y.id !== t.id)), t.kind === "warning" ? 6000 : 2200);
       }),
     [],
   );
@@ -319,6 +321,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </div>
       <CommandPalette open={search} onClose={() => setSearch(false)} />
       <Toasts />
+      <Celebration />
     </div>
   );
 }
