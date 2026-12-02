@@ -4,6 +4,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Bot, Send, ImagePlus, Trash2, User, X, Sparkles, ShieldAlert, Square } from "lucide-react";
 import { useStore } from "@/store";
+import { api } from "@/lib/base";
 import { learnerContext, offlineReply } from "@/lib/engine/mentor";
 import { useIntegrations } from "@/lib/integrations";
 import { compressImage } from "@/lib/image";
@@ -69,7 +70,7 @@ function MentorInner() {
       // only the last image is sent, to keep requests small
       const history = useStore.getState().mentor.slice(-20);
       const lastImgIdx = history.map((m) => !!m.image).lastIndexOf(true);
-      const r = await fetch("/api/mentor", {
+      const r = await fetch(api("/api/mentor"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         signal: ctl.signal,

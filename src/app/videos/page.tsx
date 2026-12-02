@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Plus, Search, ExternalLink, PlaySquare, CheckCircle2, Award, Bookmark, Users, Trash2, Sparkles, Link2 } from "lucide-react";
 import { useStore } from "@/store";
+import { api } from "@/lib/base";
 import { CONCEPTS, CONCEPT_MAP } from "@/lib/content";
 import { ytSearch } from "@/lib/content/channels";
 import { fmtDuration, parseYouTubeId } from "@/lib/youtube";
@@ -67,7 +68,7 @@ export default function VideosPage() {
             <Sparkles className="h-3.5 w-3.5" /> Today&apos;s video
           </div>
           {daily && relevance(daily) > 0 ? (
-            <Link href={`/videos/${daily.id}`} className="flex flex-1 items-center gap-4 rounded-xl p-1 hover:bg-panel-2">
+            <Link href={`/videos/watch?id=${daily.id}`} className="flex flex-1 items-center gap-4 rounded-xl p-1 hover:bg-panel-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={`https://i.ytimg.com/vi/${daily.id}/mqdefault.jpg`} alt="" className="h-16 w-28 rounded-lg object-cover" />
               <div className="min-w-0">
@@ -115,7 +116,7 @@ export default function VideosPage() {
             </div>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {list.map((v) => (
-                <Link key={v.id} href={`/videos/${v.id}`} className="card card-hover group overflow-hidden">
+                <Link key={v.id} href={`/videos/watch?id=${v.id}`} className="card card-hover group overflow-hidden">
                   <div className="relative aspect-video bg-panel-2">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`} alt="" className="h-full w-full object-cover opacity-90 transition group-hover:opacity-100" loading="lazy" />
@@ -176,7 +177,7 @@ function Discover({ youtube }: { youtube: boolean }) {
     setLoading(true);
     setErr(null);
     try {
-      const r = await fetch(`/api/videos/search?q=${encodeURIComponent(query)}`).then((x) => x.json());
+      const r = await fetch(api(`/api/videos/search?q=${encodeURIComponent(query)}`)).then((x) => x.json());
       if (!r.ok) throw new Error(r.error);
       setResults(r.items);
     } catch (e) {
@@ -342,7 +343,7 @@ function AddVideo({ open, onClose }: { open: boolean; onClose: () => void }) {
     setLoading(true);
     setErr(null);
     try {
-      const r = await fetch(`/api/videos/meta?url=${encodeURIComponent(url)}`).then((x) => x.json());
+      const r = await fetch(api(`/api/videos/meta?url=${encodeURIComponent(url)}`)).then((x) => x.json());
       if (!r.ok) throw new Error(r.error);
       save({ title: r.title, channel: r.channel, thumbnail: r.thumbnail, durationSec: r.durationSec, publishedAt: r.publishedAt, source: r.source });
     } catch (e) {

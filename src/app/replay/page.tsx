@@ -8,6 +8,7 @@ import { randomSeed } from "@/lib/market/rng";
 import type { Candle, Instrument } from "@/lib/market/types";
 import type { BacktestTrade } from "@/store/types";
 import { ReplayTerminal } from "@/components/practice/ReplayTerminal";
+import { fetchCandles, randomStart } from "@/lib/market/client";
 import { computeStats, equityCurve } from "@/lib/engine/stats";
 import { EquityCurve } from "@/components/charts/Charts";
 import { Badge, Button, Card, Notice, PageHeader, Select, Stat, Tabs, Toggle, cn, fmtPct } from "@/components/ui";
@@ -51,8 +52,8 @@ export default function ReplayPage() {
     const sym = market === "random" ? REAL_MARKETS[Math.floor(Math.random() * REAL_MARKETS.length)].symbol : market;
     const iv = interval === "random" ? REAL_INTERVALS[Math.floor(Math.random() * REAL_INTERVALS.length)] : interval;
     try {
-      const r = await fetch(`/api/market?symbol=${sym}&interval=${iv}&limit=600`);
-      const j = await r.json();
+      const m = REAL_MARKETS.find((x) => x.symbol === sym)!;
+      const j = await fetchCandles(sym, iv, 600, randomStart(iv, 600, m.from));
       if (!j.ok) throw new Error(j.error);
       setSess({ candles: j.candles, instrument: instrumentForReal(sym), synthetic: false, source: j.source, interval: iv, startDate: new Date(j.candles[0].time * 1000).toISOString() });
     } catch (e) {

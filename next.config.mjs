@@ -5,12 +5,22 @@ const securityHeaders = [
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
 ];
+
+// PAGES=1 builds a static export for GitHub Pages (served from /<repo-name>). See scripts/build-pages.mjs.
+const pages = process.env.PAGES === "1";
+const basePath = pages ? process.env.PAGES_BASE_PATH ?? "/trademaster-ai" : "";
+
 const nextConfig = {
   reactStrictMode: true,
   devIndicators: false,
-  images: { remotePatterns: [{ protocol: "https", hostname: "i.ytimg.com" }] },
-  async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders }];
-  },
+  env: { NEXT_PUBLIC_BASE_PATH: basePath, NEXT_PUBLIC_STATIC: pages ? "1" : "0" },
+  ...(pages
+    ? { output: "export", basePath, trailingSlash: true, images: { unoptimized: true } }
+    : {
+        images: { remotePatterns: [{ protocol: "https", hostname: "i.ytimg.com" }] },
+        async headers() {
+          return [{ source: "/(.*)", headers: securityHeaders }];
+        },
+      }),
 };
 export default nextConfig;

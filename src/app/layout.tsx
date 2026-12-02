@@ -7,7 +7,7 @@ import { Shell } from "@/components/layout/Shell";
 export const metadata: Metadata = {
   title: { default: "TradeMaster AI: Personal Trading Academy", template: "%s · TradeMaster AI" },
   description: "A personal trading education academy: structured lessons, interactive chart practice, adaptive quizzes, journaling, backtesting and an AI mentor. Education only, not financial advice.",
-  icons: { icon: "/icon.svg" },
+  icons: { icon: `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/icon.svg` },
 };
 
 export const viewport: Viewport = { themeColor: "#090a0c", width: "device-width", initialScale: 1 };

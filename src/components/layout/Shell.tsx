@@ -91,7 +91,7 @@ function useSearchIndex() {
       ...NAV.map((n) => ({ kind: "Page", title: n.label, sub: "", href: n.href, text: n.label })),
       ...CONCEPTS.map((c) => ({ kind: "Lesson", title: c.title, sub: `Level ${c.level} · ${c.module}`, href: `/academy/${c.id}`, text: `${c.title} ${c.short} ${c.keyTerms.map((k) => k.term).join(" ")}` })),
       ...STRATEGIES.map((s) => ({ kind: "Strategy", title: s.name, sub: `${s.family} · ${s.difficulty}`, href: `/strategies/${s.id}`, text: `${s.name} ${s.family} ${s.markets.join(" ")}` })),
-      ...videos.map((v) => ({ kind: "Video", title: v.title, sub: v.channel, href: `/videos/${v.id}`, text: `${v.title} ${v.channel} ${v.topics.join(" ")}` })),
+      ...videos.map((v) => ({ kind: "Video", title: v.title, sub: v.channel, href: `/videos/watch?id=${v.id}`, text: `${v.title} ${v.channel} ${v.topics.join(" ")}` })),
       ...notes.map((n) => ({ kind: "Note", title: n.title || "Untitled note", sub: n.tags.join(", "), href: `/notes?id=${n.id}`, text: `${n.title} ${n.body} ${n.tags.join(" ")}` })),
     ],
     [notes, videos],

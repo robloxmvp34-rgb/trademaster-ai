@@ -13,6 +13,7 @@ import { ReplayTerminal } from "@/components/practice/ReplayTerminal";
 import { computeStats, equityCurve, evidenceVerdict, winRateInterval } from "@/lib/engine/stats";
 import { EquityCurve } from "@/components/charts/Charts";
 import { compressImage } from "@/lib/image";
+import { fetchCandles } from "@/lib/market/client";
 import { Badge, Button, Card, Empty, Field, Modal, Notice, PageHeader, Progress, Select, Skeleton, Stat, Tabs, Toggle, cn, fmtPct } from "@/components/ui";
 
 const HISTORY = 100;
@@ -31,10 +32,7 @@ function useSessionData(b: BacktestSession | null) {
       return;
     }
     const { symbol, interval, start } = b.spec;
-    fetch(`/api/market?symbol=${symbol}&interval=${interval}&limit=${LEN}&start=${start}`)
-      .then((r) => r.json())
-      .then((j) => (j.ok ? setData({ candles: j.candles, instrument: instrumentForReal(symbol), synthetic: false, source: j.source }) : setErr(j.error)))
-      .catch((e) => setErr(String(e)));
+    fetchCandles(symbol, interval, LEN, start).then((j) => (j.ok ? setData({ candles: j.candles, instrument: instrumentForReal(symbol), synthetic: false, source: j.source }) : setErr(j.error)));
   }, [b?.id, b?.spec]);
   return { data, err };
 }
@@ -208,7 +206,7 @@ function NewSession({ open, onClose, defaultStrategy, onCreated }: { open: boole
       const from = Date.UTC(m.from, 0, 1);
       const to = Date.now() - 30 * 864e5 - LEN * MS[interval];
       const start = Math.floor(from + Math.random() * (to - from));
-      const r = await fetch(`/api/market?symbol=${symbol}&interval=${interval}&limit=${LEN}&start=${start}`).then((x) => x.json()).catch((e) => ({ ok: false, error: String(e) }));
+      const r = await fetchCandles(symbol, interval, LEN, start);
       setLoading(false);
       if (!r.ok) return setErr(r.error);
       spec = { kind: "real", symbol, interval, start };

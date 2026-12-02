@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { api, STATIC_HOSTING } from "@/lib/base";
 
 export interface Integrations {
   supabase: boolean;
@@ -17,7 +18,9 @@ let cache: Integrations | null = null;
 let inflight: Promise<Integrations> | null = null;
 
 function load() {
-  inflight ??= fetch("/api/status")
+  // static hosting (GitHub Pages) has no server: no server-side integrations exist, public market data comes from the browser
+  if (STATIC_HOSTING) return Promise.resolve((cache = { ...fallback, marketData: true, loaded: true }));
+  inflight ??= fetch(api("/api/status"))
     .then((r) => r.json())
     .then((j) => (cache = { ...j, demo: !j.supabase && !j.ai && !j.youtube, loaded: true }) as Integrations)
     .catch(() => (cache = { ...fallback, loaded: true }));

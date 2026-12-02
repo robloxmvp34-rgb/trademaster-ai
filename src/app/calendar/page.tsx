@@ -1,10 +1,11 @@
 "use client";
+import { api, STATIC_HOSTING } from "@/lib/base";
 
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, CalendarClock, Clock, ExternalLink, Globe2, Info, Radio, RefreshCw, Sparkles, Zap } from "lucide-react";
 import { useStore } from "@/store";
 import { Badge, Button, Card, cn, Empty, Notice, PageHeader, Select, Skeleton, Tabs, Toggle } from "@/components/ui";
-import type { CalendarEvent, CalendarResponse } from "@/app/api/calendar/route";
+import type { CalendarEvent, CalendarResponse } from "./types";
 import { dayBounds, fmtDuration, formatTime, KILL_ZONES, occurrences, overlaps, segmentsWithin, SESSIONS, SILVER_BULLETS, windowState, zoneAbbrev, zonedParts, zonedTimeToUtc, type WindowDef } from "./sessions";
 import { EVENT_TYPES } from "./eventTypes";
 
@@ -325,7 +326,12 @@ function LiveCalendar({ now, tz, local }: { now: Date; tz: string; local: string
   const load = () => {
     setLoading(true);
     setFailed(false);
-    fetch("/api/calendar")
+    if (STATIC_HOSTING) {
+      setData({ configured: false });
+      setLoading(false);
+      return;
+    }
+    fetch(api("/api/calendar"))
       .then((r) => r.json() as Promise<CalendarResponse>)
       .then(setData)
       .catch(() => setFailed(true))

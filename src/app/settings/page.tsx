@@ -1,4 +1,5 @@
 "use client";
+import { BASE } from "@/lib/base";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
@@ -473,7 +474,7 @@ function CloudSync() {
     const sb = await getSupabase();
     if (!sb) return;
     setBusy("send");
-    const { error } = await sb.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: `${window.location.origin}/auth/callback` } });
+    const { error } = await sb.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: `${window.location.origin}${BASE}/auth/callback` } });
     setBusy(null);
     if (error) setMsg({ tone: "bear", text: error.message });
     else setSent(true);

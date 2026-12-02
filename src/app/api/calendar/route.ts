@@ -3,22 +3,8 @@ import { NextResponse } from "next/server";
 // Route handlers are uncached in Next 15; the upstream fetch itself is cached for 10 minutes
 // via `next: { revalidate: 600 }` (no `force-dynamic`, which would disable that fetch cache).
 
-export interface CalendarEvent {
-  /** ISO-8601 UTC instant (Finnhub reports times in UTC). */
-  time: string;
-  country: string;
-  event: string;
-  impact: "high" | "medium" | "low" | "unknown";
-  actual: number | null;
-  estimate: number | null;
-  prev: number | null;
-  unit: string;
-}
-
-export type CalendarResponse =
-  | { configured: false }
-  | { configured: true; error: string; status?: number }
-  | { configured: true; source: "finnhub"; from: string; to: string; fetchedAt: string; events: CalendarEvent[] };
+import type { CalendarEvent, CalendarResponse } from "@/app/calendar/types";
+export type { CalendarEvent, CalendarResponse };
 
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && v.trim() !== "" && Number.isFinite(+v) ? +v : null);
