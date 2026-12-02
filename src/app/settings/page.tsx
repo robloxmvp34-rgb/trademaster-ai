@@ -3,7 +3,7 @@ import { BASE } from "@/lib/base";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
-import { AlertTriangle, Bot, CalendarClock, CandlestickChart, CheckCircle2, Cloud, CloudDownload, CloudUpload, Database, Download, LogOut, Mail, PlaySquare, Trash2, Upload, User as UserIcon, XCircle } from "lucide-react";
+import { AlertTriangle, Bot, CalendarClock, CandlestickChart, CheckCircle2, Cloud, CloudDownload, CloudUpload, Database, Download, Share2, LogOut, Mail, PlaySquare, Trash2, Upload, User as UserIcon, XCircle } from "lucide-react";
 import { useStore, snapshot } from "@/store";
 import type { AppState, Currency, StudyPlan } from "@/store/types";
 import { useIntegrations, type Integrations } from "@/lib/integrations";
@@ -246,6 +246,25 @@ function DataCard({ cloud }: { cloud: boolean }) {
     setDone("Export downloaded.");
   };
 
+  /** Phones: open the system Share sheet (AirDrop, WhatsApp, email, Drive…). Computers: download the file. */
+  const sendToDevice = async () => {
+    setError(null);
+    const name = `trademaster-progress-${new Date().toISOString().slice(0, 10)}.json`;
+    const file = new File([JSON.stringify({ ...snapshot(), exportedAt: new Date().toISOString(), app: "TradeMaster AI" })], name, { type: "application/json" });
+    const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
+    if (nav.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: "My TradeMaster progress", text: "Open TradeMaster on your other device → Settings → Import progress, and choose this file." });
+        setDone("Sent. On your other device: Settings → Import progress → choose the file.");
+        return;
+      } catch (e) {
+        if ((e as Error).name === "AbortError") return;
+      }
+    }
+    exportJson();
+    setDone("Progress file downloaded. Send it to your other device (email, AirDrop, Drive), then use Import progress there.");
+  };
+
   const onFile = async (f: File | undefined) => {
     setError(null);
     setDone(null);
@@ -302,17 +321,20 @@ function DataCard({ cloud }: { cloud: boolean }) {
           </div>
         ))}
       </div>
-      <div className="mt-4 grid gap-2 sm:grid-cols-3">
-        <Button variant="secondary" onClick={exportJson}>
-          <Download className="h-4 w-4" /> Export JSON
+      <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <Button variant="primary" onClick={sendToDevice}>
+          <Share2 className="h-4 w-4" /> Send to my other device
         </Button>
         <Button variant="secondary" onClick={() => fileRef.current?.click()}>
-          <Upload className="h-4 w-4" /> Import JSON
+          <Upload className="h-4 w-4" /> Import progress
+        </Button>
+        <Button variant="secondary" onClick={exportJson}>
+          <Download className="h-4 w-4" /> Download backup
         </Button>
         <Button variant="danger" onClick={() => setDelOpen(true)}>
           <Trash2 className="h-4 w-4" /> Delete all my data
         </Button>
-        <input ref={fileRef} type="file" accept="application/json,.json" className="sr-only" aria-label="Choose a JSON export to import" onChange={(e) => onFile(e.target.files?.[0])} />
+        <input ref={fileRef} type="file" accept="application/json,.json,text/plain" className="sr-only" aria-label="Choose a JSON export to import" onChange={(e) => onFile(e.target.files?.[0])} />
       </div>
       <div aria-live="polite" className="mt-3 space-y-2">
         {error && (

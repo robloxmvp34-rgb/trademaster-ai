@@ -13,6 +13,7 @@ import { CONCEPTS, STRATEGIES } from "@/lib/content";
 import { useIntegrations } from "@/lib/integrations";
 import { initCloudSync } from "@/lib/supabase/sync";
 import { Celebration } from "@/components/Celebration";
+import { BASE } from "@/lib/base";
 
 /* ---------- hydration gate: localStorage state only exists on the client ---------- */
 function useHydrated() {
@@ -258,6 +259,18 @@ export function Shell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (hydrated) initCloudSync();
   }, [hydrated]);
+  // installable app + offline support (production builds only)
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
+    navigator.serviceWorker
+      .register(`${BASE}/sw.js`, { scope: `${BASE}/` })
+      .then(() => navigator.serviceWorker.ready)
+      .then((reg) => {
+        const urls = [location.href, ...performance.getEntriesByType("resource").map((r) => r.name)];
+        reg.active?.postMessage({ type: "cache-urls", urls });
+      })
+      .catch(() => undefined);
+  }, []);
 
   return (
     <div className="min-h-screen bg-bg">
