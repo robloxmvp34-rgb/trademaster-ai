@@ -15,6 +15,9 @@ A premium, interactive trading-education platform that takes a learner from comp
 | **Chart Practice** | Mode A *Identify* (click a candle, draw a zone or mark a level, graded exactly) · Mode B *Predict* (future hidden; direction + confluences + reasoning; candle-by-candle reveal with play/pause/step/speed) · Mode C *Find the trade* (entry/stop/target/size; replay with spread, slippage and conservative fills; process score independent of P&L) · Mode D *Spot the mistake* (8 mistake types built so the flaw is structurally true). |
 | **SMT divergence** | Two correlated markets side by side: spot which one took its prior extreme and read the divergence, then watch the outcome. |
 | **Market Replay** | Mode E: blind replay of a random **real historical** crypto market, date and timeframe (public market data, no key), or a labelled simulated series. Future candles are never rendered early. Switch between the base timeframe, 2× and 4× (built only from revealed candles) and toggle EMA 20/50, VWAP and RSI. Full session breakdown. |
+| **Live Charts** | TradingView's official live chart widget (forex, indices, gold, crypto, stocks) with drawing tools. Your own TradingView account isn't connected, because TradingView doesn't offer that to other sites. |
+| **Paper Trading** | Simulated-money account. Live crypto prices (Binance public data) fill orders, stops and targets automatically, even catching up on fills while the app was closed. Manual-price mode for forex, indices and stocks. Risk checks, daily-loss gate; closed trades go to the journal. |
+| **Trader Tracker** | Follow traders you choose: log their trades and see win rate, P&L per unit, equity curves, history and side-by-side comparison, with evidence levels (verified / screenshot / claimed) and CSV import/export. |
 | **Strategy Library** | 19 strategies with rules, entry/stop/target, risk, mistakes, "when NOT to trade", checklists, 4 chart examples each (winning and losing), practice links and backtest exercises. Search, filters, favourites, side-by-side comparison and a 1–2 strategy **focus** mechanism. **No invented win rates.** |
 | **YouTube Hub** | Import any video by link (YouTube oEmbed, or the Data API if configured), study pages with an embedded player, notes, watched/mastered/saved, concept tagging, a daily recommendation based on weak spots, educator list (yours + suggested sources, not endorsements). Study material is generated **only from a transcript you supply**. |
 | **AI Mentor** | Streaming chat that knows your progress, mistakes, journal and plan. Explains, quizzes, challenges assumptions, reviews trades, analyses chart screenshots. Refuses to act as a signal service. Falls back to a transparent offline mentor without an API key. |
@@ -66,6 +69,14 @@ npm run build && npm start
 ```
 
 ---
+
+## Hosting on GitHub Pages (no server, no extra accounts)
+
+```bash
+npm run build:pages
+```
+
+This writes a static site to `./out`, served from `/trademaster-ai/`. Publish it to the `gh-pages` branch and enable Pages (Settings → Pages → Deploy from a branch → `gh-pages` / root). Without a server, the AI mentor runs in offline mode and YouTube import needs manual titles; real market data and paper-trading prices come straight from Binance's public API in the browser. The site is installable as an app (manifest + service worker) and works offline for pages already visited.
 
 ## Configuration (all optional)
 

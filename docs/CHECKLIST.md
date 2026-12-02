@@ -40,7 +40,10 @@ Status key: ✅ done and tested · 🟡 implemented, not testable here (needs cr
 - ✅ Multi-timeframe view (base/2×/4×, built from revealed candles only) and EMA/VWAP/RSI toggles in Replay and Backtesting
 - ✅ SMT divergence practice mode with two correlated charts (tested on 160 generated pairs)
 
+- ✅ GitHub Pages static hosting, installable app (PWA) with offline support, device-to-device progress transfer
+- ✅ Mobile freezing fixed: charts no longer trap vertical swipes; idle chart CPU ~0%; no background prefetching; batched saves
+- ✅ Live Charts (TradingView widget), Paper Trading (live crypto + manual mode), Trader Tracker
+
 ## Ideas for next iterations
 - ⬜ Licensed FX/futures/index historical data provider adapter
 - ⬜ Server-side content delivery to cut first-load size
-- ⬜ PWA/offline install

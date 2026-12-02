@@ -64,7 +64,7 @@ export function CompareLines({ series, height = 280, format }: { series: Compare
         />
         <Legend wrapperStyle={{ fontSize: 12, paddingTop: 6 }} formatter={(key: string) => <span style={{ color: "rgb(var(--muted))" }}>{series.find((s) => s.id === key)?.name ?? key}</span>} />
         {series.map((s) => (
-          <Line key={s.id} type="monotone" dataKey={s.id} stroke={s.colour} strokeWidth={2.25} dot={false} activeDot={{ r: 4 }} connectNulls={false} isAnimationActive={false} />
+          <Line key={s.id} type="linear" dataKey={s.id} stroke={s.colour} strokeWidth={2.25} dot={false} activeDot={{ r: 4 }} connectNulls={false} isAnimationActive={false} />
         ))}
       </LineChart>
     </ResponsiveContainer>

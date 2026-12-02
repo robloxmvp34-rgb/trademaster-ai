@@ -15,6 +15,9 @@ export const uid = () => (typeof crypto !== "undefined" && "randomUUID" in crypt
  * page is hidden or closed. Writing the whole progress file on every tiny change caused stalls on phones.
  */
 let batched: Storage | null = null;
+let flushNow: () => boolean = () => true;
+/** Write any batched progress to localStorage immediately. Returns false if the browser refused (storage full). */
+export const flushSave = () => flushNow();
 function batchedLocalStorage(): Storage {
   if (batched) return batched;
   const pending = new Map<string, string>();
@@ -22,15 +25,19 @@ function batchedLocalStorage(): Storage {
   const flush = () => {
     if (timer) clearTimeout(timer);
     timer = null;
+    let ok = true;
     pending.forEach((v, k) => {
       try {
         localStorage.setItem(k, v);
       } catch (e) {
+        ok = false;
         console.warn("Could not save progress (storage full?)", e);
       }
     });
     pending.clear();
+    return ok;
   };
+  flushNow = flush;
   if (typeof window !== "undefined") {
     window.addEventListener("pagehide", flush);
     document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && flush());

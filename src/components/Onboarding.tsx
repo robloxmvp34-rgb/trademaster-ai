@@ -26,7 +26,7 @@ export function Onboarding() {
         <Field label="What should I call you?">
           <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your first name (optional)" />
         </Field>
-        <Field label="Daily study time" hint="Your daily checklist and roadmap are sized to this. You can change it any time.">
+        <Field group label="Daily study time" hint="Your daily checklist and roadmap are sized to this. You can change it any time.">
           <div className="grid grid-cols-4 gap-2">
             {([15, 30, 60, 120] as StudyPlan[]).map((m) => (
               <button key={m} onClick={() => setMins(m)} className={cn("rounded-lg border px-2 py-2.5 text-sm font-medium transition", mins === m ? "border-emerald bg-emerald/10 text-emerald" : "border-line text-muted hover:text-ink")}>

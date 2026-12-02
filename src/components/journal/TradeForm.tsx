@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ImagePlus, Trash2 } from "lucide-react";
-import { useStore, uid } from "@/store";
+import { useStore, uid, flushSave } from "@/store";
 import type { JournalTrade } from "@/store/types";
 import { STRATEGIES } from "@/lib/content";
 import { Badge, Button, cn, Field, fmtMoney, Modal, Notice, Select, Toggle } from "@/components/ui";
@@ -184,9 +184,8 @@ export function TradeForm({ open, onClose, trade, defaultSimulated }: { open: bo
     setBusy(true);
     try {
       upsertTrade(t);
-      // persist middleware swallows quota errors silently on some browsers; verify the write landed
-      const raw = localStorage.getItem("trademaster-ai");
-      if (raw && !raw.includes(t.id)) throw new Error("quota");
+      // saves are batched; force this one to disk now and check it really landed (quota errors are otherwise silent)
+      if (!flushSave()) throw new Error("quota");
       onClose();
     } catch {
       setError("Your browser storage is full, so the trade could not be saved permanently. Remove screenshots from older trades (or from this one) and try again.");
@@ -246,7 +245,7 @@ export function TradeForm({ open, onClose, trade, defaultSimulated }: { open: bo
             <Field label="Session">
               <Select ariaLabel="Session" value={f.session} onChange={(v) => set("session", v)} options={SESSIONS.map((s) => ({ value: s, label: s }))} />
             </Field>
-            <Field label="Direction">
+            <Field label="Direction" group>
               <div className="grid grid-cols-2 gap-1 rounded-lg border border-line bg-panel-2 p-0.5" role="radiogroup" aria-label="Direction">
                 {(["long", "short"] as const).map((d) => (
                   <button key={d} type="button" role="radio" aria-checked={f.direction === d} onClick={() => set("direction", d)} className={cn("rounded-md py-1.5 text-xs font-semibold capitalize transition", f.direction === d ? (d === "long" ? "bg-bull/15 text-bull" : "bg-bear/15 text-bear") : "text-muted hover:text-ink")}>

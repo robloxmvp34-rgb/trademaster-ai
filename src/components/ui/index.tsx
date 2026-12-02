@@ -194,13 +194,15 @@ export function Tip({ text, children, className }: { text: ReactNode; children?:
 }
 
 /* ---------------- Form fields ---------------- */
-export function Field({ label, children, hint, className }: { label: ReactNode; children: ReactNode; hint?: ReactNode; className?: string }) {
+/** Form field. Use `group` for button groups/radios: a <label> wrapper would forward label clicks to the first button. */
+export function Field({ label, children, hint, className, group }: { label: ReactNode; children: ReactNode; hint?: ReactNode; className?: string; group?: boolean }) {
+  const Tag = group ? "div" : "label";
   return (
-    <label className={cn("block", className)}>
+    <Tag className={cn("block", className)} role={group ? "group" : undefined}>
       <span className="mb-1.5 block text-xs font-medium text-muted">{label}</span>
       {children}
       {hint && <span className="mt-1 block text-[11px] text-faint">{hint}</span>}
-    </label>
+    </Tag>
   );
 }
 
