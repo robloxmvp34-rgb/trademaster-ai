@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import { icons, Award, Lock, Flame, Target, Crosshair, Clock, Zap, Trophy, FlaskConical, Gem, Calendar, ShieldCheck } from "lucide-react";
+import { Award, Lock, Flame, Target, Crosshair, Clock, Zap, Trophy, FlaskConical, Gem, Calendar, ShieldCheck, BookOpen, Library, Layers, Crown, ChartCandlestick, Hourglass, Shield, NotebookPen, NotebookTabs, ClipboardList, RefreshCcw, SquarePlay, GraduationCap } from "lucide-react";
+
+const icons: Record<string, typeof Award> = { BookOpen, Library, Layers, Award, Gem, Target, Flame, Crown, ChartCandlestick, Hourglass, Shield, NotebookPen, NotebookTabs, ShieldCheck, ClipboardList, FlaskConical, RefreshCcw, SquarePlay, GraduationCap };
 import { useStore } from "@/store";
 import { CONCEPTS } from "@/lib/content";
 import { LEVELS, SYLLABUS } from "@/lib/content/syllabus";
@@ -184,7 +186,7 @@ export default function ProgressPage() {
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {ACHIEVEMENTS.map((a) => {
             const got = s.achievements[a.id];
-            const Icon = (icons as Record<string, typeof Award>)[a.icon] ?? Award;
+            const Icon = icons[a.icon] ?? Award;
             const pr = achievementProgress(a.id, s);
             return (
               <div key={a.id} className={cn("card relative flex flex-col items-center p-4 text-center transition", got ? "border-amber/40" : "opacity-80")}>
