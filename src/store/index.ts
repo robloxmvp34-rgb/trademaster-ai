@@ -1,0 +1,293 @@
+"use client";
+
+import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
+import type { PracticeMode } from "@/types/content";
+import { ACHIEVEMENTS, scheduleCard, todayKey, updateConceptStat, XP, emptyStat } from "@/lib/engine/learning";
+import { DEFAULT_CHANNELS } from "@/lib/content/channels";
+import type { Activity, ActivityType, AppState, BacktestSession, Channel, ExamRecord, JournalTrade, MentorMessage, Mistake, MistakeCategory, Note, PracticeRecord, Profile, TradingPlan, VideoItem } from "./types";
+
+export const uid = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
+
+export const initialState = (): AppState => ({
+  version: 1,
+  profile: { name: "", startDate: new Date().toISOString(), dailyMinutes: 30, currency: "GBP", theme: "dark", timezone: "Europe/London", onboarded: false },
+  plan: {
+    accountSize: 10000,
+    riskPerTradePct: 0.5,
+    maxDailyLossPct: 2,
+    maxWeeklyLossPct: 4,
+    maxTradesPerDay: 3,
+    minRR: 2,
+    allowedSessions: ["London", "New York"],
+    focusStrategies: [],
+    rules: [],
+    noTradeConditions: ["Within 15 minutes of high-impact news", "After hitting my daily loss limit", "When I feel tired, angry or rushed"],
+    updatedAt: new Date().toISOString(),
+  },
+  xp: 0,
+  concepts: {},
+  srs: {},
+  activity: [],
+  mistakes: [],
+  journal: [],
+  backtests: [],
+  notes: [],
+  videos: [],
+  channels: DEFAULT_CHANNELS,
+  favouriteStrategies: [],
+  achievements: {},
+  practice: [],
+  exams: [],
+  mentor: [],
+  studyLog: {},
+  checklistOverrides: {},
+});
+
+/** Global event bus for celebrations/toasts (decoupled from React tree). */
+type Toast = { id: string; title: string; body?: string; kind: "xp" | "achievement" | "info" | "warning" };
+const listeners = new Set<(t: Toast) => void>();
+export const toastBus = {
+  emit(t: Omit<Toast, "id">) {
+    const full = { ...t, id: uid() };
+    listeners.forEach((l) => l(full));
+  },
+  on(l: (t: Toast) => void) {
+    listeners.add(l);
+    return () => {
+      listeners.delete(l);
+    };
+  },
+};
+
+interface Actions {
+  setProfile: (p: Partial<Profile>) => void;
+  setPlan: (p: Partial<TradingPlan>) => void;
+  log: (type: ActivityType, xp: number, extra?: Partial<Activity>) => void;
+  markLessonRead: (conceptId: string) => void;
+  recordAnswer: (a: { questionId: string; conceptId: string; correct: boolean; source: "quiz" | "lesson" | "exam" | "review" | "video"; prompt: string; explanation: string; chosen?: string }) => void;
+  recordLessonQuiz: (conceptId: string, score: number) => void;
+  recordPractice: (p: Omit<PracticeRecord, "id" | "t">, opts?: { mistakes?: { category: MistakeCategory; title: string; detail: string; conceptId?: string }[]; noTrade?: boolean; strategy?: boolean }) => void;
+  addMistake: (m: { category: MistakeCategory; title: string; detail: string; conceptId?: string; questionId?: string }) => void;
+  reviewMistake: (id: string, correct: boolean) => void;
+  resolveMistake: (id: string, resolved: boolean) => void;
+  deleteMistake: (id: string) => void;
+  upsertTrade: (t: JournalTrade) => void;
+  deleteTrade: (id: string) => void;
+  upsertBacktest: (b: BacktestSession) => void;
+  deleteBacktest: (id: string) => void;
+  upsertNote: (n: Note) => void;
+  deleteNote: (id: string) => void;
+  upsertVideo: (v: VideoItem) => void;
+  updateVideo: (id: string, patch: Partial<VideoItem>) => void;
+  deleteVideo: (id: string) => void;
+  addChannel: (c: Omit<Channel, "id" | "custom">) => void;
+  removeChannel: (id: string) => void;
+  toggleFavourite: (strategyId: string) => void;
+  addMentorMessage: (m: Omit<MentorMessage, "id" | "t">) => void;
+  clearMentor: () => void;
+  recordExam: (e: Omit<ExamRecord, "id" | "t">) => void;
+  addStudySeconds: (sec: number) => void;
+  toggleChecklist: (itemId: string) => void;
+  checkAchievements: () => void;
+  importState: (s: AppState) => void;
+  resetAll: () => void;
+}
+
+export type Store = AppState & Actions & { _studySecBuffer: number };
+
+export const useStore = create<Store>()(
+  persist(
+    (set, get) => ({
+      ...initialState(),
+      _studySecBuffer: 0,
+
+      setProfile: (p) => set((s) => ({ profile: { ...s.profile, ...p } })),
+      setPlan: (p) => {
+        set((s) => ({ plan: { ...s.plan, ...p, updatedAt: new Date().toISOString() } }));
+        get().checkAchievements();
+      },
+
+      log: (type, xp, extra) => {
+        const a: Activity = { id: uid(), t: new Date().toISOString(), type, xp, ...extra };
+        set((s) => ({ activity: [...s.activity, a].slice(-6000), xp: s.xp + xp }));
+        if (xp >= 20) toastBus.emit({ kind: "xp", title: `+${xp} XP` });
+      },
+
+      markLessonRead: (conceptId) => {
+        const s = get();
+        const st = s.concepts[conceptId] ?? emptyStat();
+        if (st.read) return;
+        set({ concepts: { ...s.concepts, [conceptId]: { ...st, read: true, readAt: new Date().toISOString() } } });
+        get().log("lesson_read", XP.lessonRead, { conceptId });
+        get().checkAchievements();
+      },
+
+      recordAnswer: ({ questionId, conceptId, correct, source, prompt, explanation, chosen }) => {
+        set((s) => ({
+          concepts: { ...s.concepts, [conceptId]: updateConceptStat(s.concepts[conceptId], correct) },
+          srs: questionId.startsWith("gen-") ? s.srs : { ...s.srs, [questionId]: scheduleCard(s.srs[questionId], correct) },
+        }));
+        get().log("quiz_answer", correct ? XP.quizCorrect : XP.quizAttempt, { conceptId, correct, detail: source });
+        if (!correct) get().addMistake({ category: "Quiz", title: prompt.length > 120 ? prompt.slice(0, 117) + "…" : prompt, detail: `${chosen ? `You answered: ${chosen}. ` : ""}${explanation}`, conceptId, questionId });
+        else {
+          // a correct answer on a question linked to an open mistake counts as a review
+          const m = get().mistakes.find((x) => x.questionId === questionId && !x.resolved);
+          if (m) get().reviewMistake(m.id, true);
+        }
+        get().checkAchievements();
+      },
+
+      recordLessonQuiz: (conceptId, score) => {
+        set((s) => {
+          const st = s.concepts[conceptId] ?? emptyStat();
+          return { concepts: { ...s.concepts, [conceptId]: { ...st, lessonQuizBest: Math.max(st.lessonQuizBest ?? 0, score) } } };
+        });
+        get().checkAchievements();
+      },
+
+      recordPractice: (p, opts) => {
+        const rec: PracticeRecord = { ...p, id: uid(), t: new Date().toISOString() };
+        set((s) => {
+          const concepts = { ...s.concepts };
+          if (typeof p.correct === "boolean") for (const c of p.conceptIds.slice(0, 2)) concepts[c] = updateConceptStat(concepts[c], p.correct);
+          return { practice: [...s.practice, rec].slice(-3000), concepts };
+        });
+        const xp = XP.practiceComplete + (p.correct ? XP.practiceCorrect : 0);
+        get().log("practice", xp, { mode: p.mode as PracticeMode, correct: p.correct ?? undefined, conceptId: p.conceptIds[0], detail: p.summary });
+        if (opts?.noTrade) get().log("no_trade", XP.noTradeDiscipline, { detail: "Chose not to trade unsuitable conditions" });
+        if (opts?.strategy) get().log("strategy_practice", 0);
+        for (const m of opts?.mistakes ?? []) get().addMistake(m);
+        get().checkAchievements();
+      },
+
+      addMistake: (m) => {
+        const s = get();
+        const key = m.questionId ? (x: Mistake) => x.questionId === m.questionId : (x: Mistake) => x.title === m.title && x.category === m.category;
+        const existing = s.mistakes.find(key);
+        const now = new Date().toISOString();
+        if (existing) {
+          set({ mistakes: s.mistakes.map((x) => (x.id === existing.id ? { ...x, count: x.count + 1, lastSeen: now, resolved: false, reviewCorrect: 0, detail: m.detail } : x)) });
+          if (existing.count + 1 >= 3) toastBus.emit({ kind: "warning", title: "Repeated mistake detected", body: `“${m.title.slice(0, 60)}” has happened ${existing.count + 1} times. Targeted practice has been added to My Mistakes.` });
+        } else {
+          set({ mistakes: [{ id: uid(), t: now, lastSeen: now, count: 1, resolved: false, reviewCorrect: 0, ...m }, ...s.mistakes].slice(0, 1500) });
+        }
+      },
+
+      reviewMistake: (id, correct) => {
+        set((s) => ({
+          mistakes: s.mistakes.map((m) => {
+            if (m.id !== id) return m;
+            const rc = correct ? m.reviewCorrect + 1 : 0;
+            return { ...m, reviewCorrect: rc, resolved: rc >= 2, lastSeen: new Date().toISOString() };
+          }),
+        }));
+        get().log("mistake_review", XP.mistakeReviewed, { correct });
+        get().checkAchievements();
+      },
+      resolveMistake: (id, resolved) => set((s) => ({ mistakes: s.mistakes.map((m) => (m.id === id ? { ...m, resolved } : m)) })),
+      deleteMistake: (id) => set((s) => ({ mistakes: s.mistakes.filter((m) => m.id !== id) })),
+
+      upsertTrade: (t) => {
+        const isNew = !get().journal.some((x) => x.id === t.id);
+        set((s) => ({ journal: isNew ? [t, ...s.journal] : s.journal.map((x) => (x.id === t.id ? t : x)) }));
+        if (isNew) {
+          // reward honest journaling and staying within risk, never profit
+          const honest = t.reason.trim().length >= 10 && !!t.emotion;
+          get().log("journal", honest ? XP.journalEntry : 5, { detail: t.instrument });
+          if (t.riskPct <= get().plan.riskPerTradePct) get().log("journal", XP.riskWithinPlan, { detail: "Risk within plan" });
+          if (t.riskPct > get().plan.riskPerTradePct)
+            get().addMistake({ category: "Risk management", title: "Risked more than your plan allows", detail: `Trade on ${t.instrument} risked ${t.riskPct}% vs plan maximum ${get().plan.riskPerTradePct}%.`, conceptId: "l4-position-sizing" });
+          if (!t.followedPlan) get().addMistake({ category: "Psychology", title: "Trade taken outside the trading plan", detail: `${t.instrument} ${t.direction}: ${t.reason || "no reason recorded"}`, conceptId: "l5-discipline" });
+          for (const m of t.mistakes) get().addMistake({ category: "Journal", title: m, detail: `Logged on ${t.instrument} (${t.date.slice(0, 10)}).` });
+        }
+        get().checkAchievements();
+      },
+      deleteTrade: (id) => set((s) => ({ journal: s.journal.filter((t) => t.id !== id) })),
+
+      upsertBacktest: (b) => {
+        set((s) => ({ backtests: s.backtests.some((x) => x.id === b.id) ? s.backtests.map((x) => (x.id === b.id ? b : x)) : [b, ...s.backtests] }));
+        get().checkAchievements();
+      },
+      deleteBacktest: (id) => set((s) => ({ backtests: s.backtests.filter((b) => b.id !== id) })),
+
+      upsertNote: (n) => {
+        const isNew = !get().notes.some((x) => x.id === n.id);
+        set((s) => ({ notes: isNew ? [n, ...s.notes] : s.notes.map((x) => (x.id === n.id ? n : x)) }));
+        if (isNew) get().log("note", 5);
+      },
+      deleteNote: (id) => set((s) => ({ notes: s.notes.filter((n) => n.id !== id) })),
+
+      upsertVideo: (v) => set((s) => ({ videos: s.videos.some((x) => x.id === v.id) ? s.videos.map((x) => (x.id === v.id ? { ...x, ...v } : x)) : [v, ...s.videos] })),
+      updateVideo: (id, patch) => {
+        const before = get().videos.find((v) => v.id === id);
+        set((s) => ({ videos: s.videos.map((v) => (v.id === id ? { ...v, ...patch } : v)) }));
+        if (before && patch.watched && !before.watched) get().log("video_watched", XP.videoWatched, { detail: before.title });
+        if (before && patch.mastered && !before.mastered) get().log("video_mastered", XP.videoMastered, { detail: before.title });
+        get().checkAchievements();
+      },
+      deleteVideo: (id) => set((s) => ({ videos: s.videos.filter((v) => v.id !== id) })),
+      addChannel: (c) => set((s) => ({ channels: [...s.channels, { ...c, id: uid(), custom: true }] })),
+      removeChannel: (id) => set((s) => ({ channels: s.channels.filter((c) => c.id !== id) })),
+      toggleFavourite: (id) => set((s) => ({ favouriteStrategies: s.favouriteStrategies.includes(id) ? s.favouriteStrategies.filter((x) => x !== id) : [...s.favouriteStrategies, id] })),
+
+      addMentorMessage: (m) => set((s) => ({ mentor: [...s.mentor, { ...m, id: uid(), t: new Date().toISOString() }].slice(-200) })),
+      clearMentor: () => set({ mentor: [] }),
+
+      recordExam: (e) => {
+        set((s) => ({ exams: [...s.exams, { ...e, id: uid(), t: new Date().toISOString() }] }));
+        get().log("exam", e.passed ? XP.examPassed : 10, { detail: `${e.kind} ${Math.round(e.score * 100)}%` });
+        get().checkAchievements();
+      },
+
+      addStudySeconds: (sec) => {
+        const s = get();
+        const buf = s._studySecBuffer + sec;
+        if (buf < 60) return set({ _studySecBuffer: buf });
+        const mins = Math.floor(buf / 60);
+        const day = todayKey(new Date(), s.profile.timezone);
+        set({ _studySecBuffer: buf - mins * 60, studyLog: { ...s.studyLog, [day]: (s.studyLog[day] ?? 0) + mins } });
+      },
+
+      toggleChecklist: (itemId) => {
+        const s = get();
+        const day = todayKey(new Date(), s.profile.timezone);
+        const cur = s.checklistOverrides[day] ?? [];
+        set({ checklistOverrides: { ...s.checklistOverrides, [day]: cur.includes(itemId) ? cur.filter((x) => x !== itemId) : [...cur, itemId] } });
+      },
+
+      checkAchievements: () => {
+        const s = get();
+        const unlocked = { ...s.achievements };
+        let changed = false;
+        for (const a of ACHIEVEMENTS)
+          if (!unlocked[a.id] && a.check(s)) {
+            unlocked[a.id] = new Date().toISOString();
+            changed = true;
+            toastBus.emit({ kind: "achievement", title: `Achievement unlocked: ${a.title}`, body: a.desc });
+          }
+        if (changed) set({ achievements: unlocked });
+      },
+
+      importState: (imported) => set({ ...initialState(), ...imported }),
+      resetAll: () => set({ ...initialState() }),
+    }),
+    {
+      name: "trademaster-ai",
+      version: 1,
+      storage: createJSONStorage(() => localStorage),
+      partialize: (s) => {
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { _studySecBuffer, ...rest } = s;
+        return Object.fromEntries(Object.entries(rest).filter(([, v]) => typeof v !== "function")) as unknown as Store;
+      },
+    },
+  ),
+);
+
+/** Snapshot of persisted data only (for export / cloud sync). */
+export function snapshot(): AppState {
+  const s = useStore.getState();
+  const keys = Object.keys(initialState()) as (keyof AppState)[];
+  return Object.fromEntries(keys.map((k) => [k, s[k]])) as unknown as AppState;
+}

@@ -1,0 +1,75 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* light */
+  --bg: 246 247 249;
+  --panel: 255 255 255;
+  --panel-2: 241 243 246;
+  --line: 223 227 233;
+  --ink: 17 20 26;
+  --muted: 88 96 110;
+  --faint: 140 148 162;
+  --emerald: 5 150 105;
+  --emerald-soft: 209 250 229;
+  --electric: 37 99 235;
+  --electric-soft: 219 234 254;
+  --violet: 124 58 237;
+  --violet-soft: 237 233 254;
+  --bull: 5 150 105;
+  --bear: 220 38 38;
+  --amber: 217 119 6;
+  color-scheme: light;
+}
+.dark {
+  --bg: 9 10 12;
+  --panel: 17 19 23;
+  --panel-2: 24 27 32;
+  --line: 38 42 50;
+  --ink: 236 239 244;
+  --muted: 150 158 172;
+  --faint: 98 106 120;
+  --emerald: 16 214 145;
+  --emerald-soft: 10 46 36;
+  --electric: 59 140 255;
+  --electric-soft: 14 32 60;
+  --violet: 155 120 255;
+  --violet-soft: 34 26 58;
+  --bull: 16 205 140;
+  --bear: 246 80 96;
+  --amber: 245 170 50;
+  color-scheme: dark;
+}
+
+html, body { background: rgb(var(--bg)); color: rgb(var(--ink)); }
+body { font-feature-settings: "cv02", "cv03", "cv04", "cv11", "tnum"; -webkit-font-smoothing: antialiased; }
+::selection { background: rgb(var(--emerald) / 0.3); }
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-line bg-panel shadow-card;
+  }
+  .card-hover { @apply transition-colors hover:border-faint/60; }
+  .label { @apply text-[11px] font-semibold uppercase tracking-[0.08em] text-faint; }
+  .kpi { @apply font-display text-2xl font-semibold tabular-nums tracking-tight; }
+  .input {
+    @apply w-full rounded-lg border border-line bg-panel-2 px-3 py-2 text-sm text-ink placeholder:text-faint
+      outline-none transition focus:border-electric/70 focus:ring-2 focus:ring-electric/20;
+  }
+  .chip { @apply inline-flex items-center gap-1 rounded-full border border-line bg-panel-2 px-2.5 py-0.5 text-xs text-muted; }
+  .prose-tm p { @apply mb-3 leading-relaxed text-muted; }
+  .prose-tm strong { @apply text-ink; }
+  .scrollbar-thin::-webkit-scrollbar { width: 8px; height: 8px; }
+  .scrollbar-thin::-webkit-scrollbar-thumb { background: rgb(var(--line)); border-radius: 8px; }
+}
+
+.grid-bg {
+  background-image: linear-gradient(rgb(var(--line) / 0.35) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--line) / 0.35) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
