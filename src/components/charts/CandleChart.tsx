@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createChart, CrosshairMode, LineStyle, type IChartApi, type ISeriesApi, type Logical, type UTCTimestamp } from "lightweight-charts";
 import { AnimatePresence, motion } from "framer-motion";
-import { Maximize2, Minimize2, MousePointer2, Square, Minus, TrendingUp, Eraser, Crosshair as CrossIcon, RotateCcw } from "lucide-react";
+import { ZoomIn, ZoomOut, Maximize2, Minimize2, MousePointer2, Square, Minus, TrendingUp, Eraser, Crosshair as CrossIcon, RotateCcw } from "lucide-react";
 import type { AnnColor, Annotation, Candle, Overlay, TargetZone } from "@/lib/market/types";
 import { cn } from "@/components/ui";
 
@@ -247,6 +247,16 @@ export function CandleChart({
     }
   };
 
+  /** Zoom around the latest candles: factor < 1 zooms in (fewer candles), > 1 zooms out. */
+  const zoom = (factor: number) => {
+    const ts = chartRef.current?.timeScale();
+    const r = ts?.getVisibleLogicalRange();
+    if (!ts || !r) return;
+    const width = Math.min(Math.max((r.to - r.from) * factor, 12), Math.max(40, n + 40));
+    const right = Math.min(r.to, n + rightOffset);
+    ts.setVisibleLogicalRange({ from: right - width, to: right });
+  };
+
   /* ---------- coordinate helpers ---------- */
   const X = (i: number) => chartRef.current?.timeScale().logicalToCoordinate(i as Logical) ?? null;
   const Y = (p: number) => series.current?.priceToCoordinate(p) ?? null;
@@ -358,6 +368,12 @@ export function CandleChart({
             )}
           </div>
         )}
+        <button onClick={() => zoom(0.6)} className="rounded-md p-2 text-muted hover:bg-panel-2 hover:text-ink" title="Zoom in" aria-label="Zoom in">
+          <ZoomIn className="h-4 w-4" />
+        </button>
+        <button onClick={() => zoom(1 / 0.6)} className="rounded-md p-2 text-muted hover:bg-panel-2 hover:text-ink" title="Zoom out" aria-label="Zoom out">
+          <ZoomOut className="h-4 w-4" />
+        </button>
         <button onClick={() => chartRef.current?.timeScale().setVisibleLogicalRange({ from: Math.max(-2, n - 90), to: n + rightOffset })} className="rounded-md p-1.5 text-muted hover:bg-panel-2 hover:text-ink" title="Reset view" aria-label="Reset view">
           <RotateCcw className="h-3.5 w-3.5" />
         </button>

@@ -15,7 +15,7 @@ const nextConfig = {
   // static export: the finished site is written straight to ./out (with output "export", distDir is the export folder)
   distDir: pages ? "out" : ".next",
   devIndicators: false,
-  env: { NEXT_PUBLIC_BASE_PATH: basePath, NEXT_PUBLIC_STATIC: pages ? "1" : "0" },
+  env: { NEXT_PUBLIC_BASE_PATH: basePath, NEXT_PUBLIC_STATIC: pages ? "1" : "0", NEXT_PUBLIC_BUILD_ID: process.env.NEXT_PUBLIC_BUILD_ID ?? "dev" },
   ...(pages
     ? { output: "export", basePath, trailingSlash: true, images: { unoptimized: true } }
     : {

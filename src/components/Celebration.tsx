@@ -75,7 +75,7 @@ export function Celebration() {
   useEffect(() => toastBus.on((t) => KINDS.includes(t.kind) && setQueue((q) => (q.length > 4 ? q : [...q, t]))), []);
   useEffect(() => {
     if (!cur) return;
-    const t = setTimeout(() => setQueue((q) => q.slice(1)), 4200);
+    const t = setTimeout(() => setQueue((q) => q.slice(1)), 3200);
     return () => clearTimeout(t);
   }, [cur]);
   const dismiss = () => setQueue((q) => q.slice(1));
@@ -84,9 +84,9 @@ export function Celebration() {
   return (
     <AnimatePresence>
       {cur && (
-        <motion.div key={cur.id} className="fixed inset-0 z-[95] flex items-center justify-center bg-black/55 px-6 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={dismiss} role="alertdialog" aria-live="assertive" aria-label={cur.title}>
+        <motion.div key={cur.id} className="pointer-events-none fixed inset-0 z-[95] flex items-center justify-center px-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="status" aria-live="assertive" aria-label={cur.title}>
           <canvas ref={canvas} className="pointer-events-none fixed inset-0 h-full w-full" />
-          <motion.div initial={{ scale: 0.85, y: 20, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} transition={{ type: "spring", bounce: 0.35, duration: 0.6 }} className="card relative w-full max-w-sm overflow-hidden p-7 text-center" onClick={(e) => e.stopPropagation()}>
+          <motion.div initial={{ scale: 0.85, y: 20, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} transition={{ type: "spring", bounce: 0.35, duration: 0.6 }} className="card pointer-events-auto relative w-full max-w-sm overflow-hidden p-7 text-center shadow-2xl">
             <div className={`pointer-events-none absolute -top-24 left-1/2 h-56 w-56 -translate-x-1/2 rounded-full bg-gradient-to-b ${st.ring} blur-2xl`} />
             <button onClick={dismiss} className="absolute right-3 top-3 rounded-md p-1 text-faint hover:text-ink" aria-label="Dismiss">
               <X className="h-4 w-4" />

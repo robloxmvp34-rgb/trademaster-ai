@@ -3,7 +3,7 @@
  * - Hashed build assets (/_next/static) and icons: cache first (their names change when content changes).
  * - Everything else same-origin: stale-while-revalidate.
  * - Cross-origin requests (market data, YouTube) are never cached here. */
-const CACHE = "tm-v2";
+const CACHE = "tm-v3";
 const SCOPE = new URL(self.registration.scope).pathname; // e.g. /trademaster-ai/
 
 self.addEventListener("install", (e) => {
@@ -37,6 +37,7 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin || url.pathname.includes("/api/")) return;
   // Never cache Next.js router data (RSC payloads): a stale one from an older deploy can hang client navigation.
+  if (url.pathname.endsWith("/version.json")) return; // update checks must always hit the network
   if (url.searchParams.has("_rsc") || req.headers.get("RSC") === "1" || url.pathname.endsWith(".txt")) return;
 
   if (req.mode === "navigate") {

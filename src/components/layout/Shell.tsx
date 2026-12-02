@@ -13,6 +13,7 @@ import { CONCEPTS, STRATEGIES } from "@/lib/content";
 import { useIntegrations } from "@/lib/integrations";
 import { initCloudSync } from "@/lib/supabase/sync";
 import { Celebration } from "@/components/Celebration";
+import { UpdateCheck } from "@/components/UpdateCheck";
 import { BASE } from "@/lib/base";
 
 /* ---------- hydration gate: localStorage state only exists on the client ---------- */
@@ -335,6 +336,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <CommandPalette open={search} onClose={() => setSearch(false)} />
       <Toasts />
       <Celebration />
+      <UpdateCheck />
     </div>
   );
 }
